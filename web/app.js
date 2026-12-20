@@ -3,6 +3,7 @@
 const $ = id => document.getElementById(id);
 const data = JSON.parse($("dataset").textContent);
 const live = !data.repairs;
+const runAgent = live && data.agent?.enabled === true;
 const labels = {repair: "Repair", review: "Review", wait: "Wait", clear: "Clear"};
 const headings = {repair: "Needs repair", review: "Manual review", wait: "In transit", clear: "In sync"};
 let cases = data.cases;
@@ -27,6 +28,7 @@ const paths = {
   arrow: "M3 12h17m-6-6 6 6-6 6",
   reset: "M4 5v6h6M4 11a8 8 0 1 1 2 7",
   brief: "M6 3h9l4 4v14H5V3h1M14 3v5h5M9 12h6m-6 4h4",
+  agent: "M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16m6 14 5 5M5 11h2l2-5 2 8 2-5h2",
   sales: "M5 18v-4m6 4v-8m6 8V6M4 8l5-5",
   marketing: "M4 10h5l10-5v14L9 14H4zM9 10v4m-2 0 2 6",
   success: "M6 6h12l-12 12h12M9 12h6"
@@ -83,6 +85,13 @@ function showAccounts() {
   if (!matches.some(c => c.id === selected)) selected = matches[0]?.id;
   $("count").textContent = matches.length;
   $("showAll").disabled = !filter && !search;
+  const example = cases.find(item => item.id === "HG-009");
+  $("agentExample").hidden = !canInvestigate(example);
+  $("agentExample").onclick = () => {
+    unfilter(example.id);
+    $("investigate").focus();
+    investigate(example);
+  };
   $("accounts").innerHTML = matches.map(c => {
     const initials = c.name.split(" ").filter(s => s !== "&").map(s => s[0]).slice(0, 2).join("");
     return `<button class="account" data-id="${escape(c.id)}" aria-current="${selected === c.id}">
@@ -118,7 +127,11 @@ function showCase(c) {
   const meta = [c.id, c.owner, c.region, money(c.amount)].map(v => `<span>${escape(v)}</span>`).join("");
   $("case").innerHTML = `<div class="row top">
       <div><div class="identity"><h2>${escape(c.name)}</h2>${tag(c.decision)}</div><div class="meta">${meta}</div></div>
-      <button class="btn" id="brief">${icon("brief")}Case brief</button>
+      <div class="caseActions">
+        <button class="btn" id="brief">${icon("brief")}Case brief</button>
+        ${canInvestigate(c) ? `<button class="btn" id="investigate" aria-haspopup="dialog">
+          ${icon("agent")}${runAgent ? "Investigate" : "Investigation"}</button>` : ""}
+      </div>
     </div>
     <div class="systems">${systems.map(s => systemCard(s, c.version)).join("")}</div>
     <div class="action ${c.decision}">
@@ -129,6 +142,7 @@ function showCase(c) {
     <div class="row"><h3>Event history</h3><span class="cap">UTC</span></div>
     <ol class="timeline">${history}</ol>`;
   $("brief").onclick = () => brief(c, systems);
+  if ($("investigate")) $("investigate").onclick = () => investigate(c);
   if (c.repairable) $("preview").onclick = () => preview(c);
   if ($("viewCRM")) $("viewCRM").onclick = () => showTab("crm");
 }
@@ -162,6 +176,64 @@ function brief(c, systems) {
     <p>This summary uses the current evidence. No message has been sent.</p>`);
 }
 
+function canInvestigate(c) {
+  return c && (runAgent || data.agent?.reports?.[c.id]) && !c.events.some(e => e.source === "Guard");
+}
+
+function reportBody(c, report) {
+  const {id, as_of, status, route, title, summary, next_step, evidence, calls, limitations} = report;
+  if (id !== c.id || as_of !== data.now || !["verified", "abstained"].includes(status) ||
+      (status === "verified" && route !== c.decision)) {
+    throw new Error("This result does not match the selected handoff. Refresh the queue and try again.");
+  }
+  const verified = status === "verified";
+  const facts = evidence.map(fact => `<li><span class="factRef">${escape(fact.ref)}</span>
+    <strong>${escape(fact.source)}</strong><span>${escape(fact.text)}</span></li>`).join("");
+  const trace = calls.map(call => `<li><code>${escape(call.tool)}</code> ${escape(call.target || "")}
+    <div>${escape(call.result)}</div></li>`).join("");
+  const seconds = (report.elapsed_ms / 1000).toLocaleString("en-US", {maximumFractionDigits: 2});
+  return `<div class="runMeta">
+      <span class="tag wait">${runAgent ? "Local run" : "Recorded run"}</span>
+      <span>${escape(id)} · ${escape(clock(as_of))} UTC</span>
+      <span>${escape(report.model)} · ${report.diagnosis_attempts === 1 ? "First attempt" : "Second attempt"} · ${seconds} s</span>
+    </div>
+    <div class="finding ${verified ? "clear" : "repair"}">
+      <div class="row"><strong role="status">${verified ? "Evidence checked" : "Agent abstained"}</strong>
+        <span>SQL route · ${labels[c.decision]}</span></div>
+      <h3>${escape(title)}</h3><p>${escape(summary)}</p>
+    </div>
+    <h3>Next step</h3><p>${escape(next_step)}</p>
+    ${limitations.length ? `<h3>What remains uncertain</h3><ul>${limitations.map(l => `<li>${escape(l)}</li>`).join("")}</ul>` : ""}
+    ${facts ? `<h3>Evidence</h3><ol class="facts">${facts}</ol>` : ""}
+    <details class="callLog"><summary>MCP calls (${calls.length}) · Read-only</summary>
+      ${trace ? `<ol>${trace}</ol>` : "<p>No tool results available.</p>"}
+    </details>
+    <small>${verified ? "The model chose the evidence checks and diagnosis. The report uses verified fields." : "No diagnosis passed validation."}
+      SQL controls the action. The agent cannot approve repairs.</small>`;
+}
+
+async function investigate(c) {
+  if (busy || !canInvestigate(c)) return;
+  modal(`Investigation · ${c.name}`, `<div class="investigation" id="investigation">
+    <p role="status">The local model is checking evidence through read-only MCP tools…</p></div>`, null, true);
+  const panel = $("investigation");
+  const controller = new AbortController();
+  $("modal").addEventListener("close", () => controller.abort(), {once: true});
+  // Closing a modal or choosing a different case invalidates an outstanding run.
+  const current = () => panel.isConnected && $("modal").open && cases.includes(c) && selected === c.id;
+  try {
+    const report = runAgent
+      ? await api("investigate", {id: c.id, version: c.version}, controller.signal)
+      : data.agent.reports[c.id];
+    if (current()) panel.innerHTML = reportBody(c, report);
+  } catch (error) {
+    if (!current()) return;
+    const reason = error instanceof TypeError ? "No valid report was returned. Check the local service." : error.message;
+    panel.innerHTML = `<p role="alert"><strong>Investigation unavailable.</strong> ${escape(reason)}</p>
+      <p>The queue is unchanged. Close this window to inspect the event history.</p>`;
+  }
+}
+
 function preview(c) {
   const changes = destinations(c).filter(s => s.version !== c.version);
   const rows = changes.map(s => `<tr><td>${s.name}</td>
@@ -181,11 +253,11 @@ function notify(text) {
   noticeTimer = setTimeout(() => { $("notice").textContent = ""; }, 4100);
 }
 
-async function api(path, payload) {
+async function api(path, payload, signal) {
   const options = payload ? {
     method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
   } : {};
-  const response = await fetch("/api/" + path, options);
+  const response = await fetch("/api/" + path, {...options, signal});
   const body = await response.json();
   if (!response.ok) throw new Error(body.error);
   return body;
@@ -326,6 +398,7 @@ function showTab(name) {
 }
 
 function wire() {
+  $("agentExample").innerHTML = `${icon("agent")}${runAgent ? "Investigate HG-009" : "Agent investigation · HG-009"}${icon("arrow", 15)}`;
   $("help").insertAdjacentHTML("afterbegin", icon("help"));
   $("reset").insertAdjacentHTML("afterbegin", icon("reset"));
   $("searchLabel").insertAdjacentHTML("afterbegin", icon("search"));
@@ -348,6 +421,10 @@ function wire() {
     <h3>3. Preview before approving</h3>
     <p>Approve an eligible repair and inspect the new events. Check Evaluation for cases where status alone is misleading.</p>
     ${data.crm ? "<h3>4. Inspect a CRM record</h3><p>Open CRM check and compare the quote with the confirmed sale. The Tryton check covers sales. Marketing requires its own verification.</p>" : ""}
+    ${data.agent ? `<h3>Follow the investigation</h3><p>Open HG-009 from the shortcut above the accounts. ${runAgent
+      ? "Investigate asks the local model to inspect the original case through read-only MCP tools."
+      : "Investigation opens a recorded agent run. Expand MCP calls to see the tools and results."}
+      Cases with simulated repairs must be reset before inspection.</p>` : ""}
     <p>The clock is fixed. All accounts and deal values are fictional. Reset demo restores all cases.</p>`);
   $("queueTab").onclick = () => showTab("queue");
   $("evalTab").onclick = () => showTab("evaluation");

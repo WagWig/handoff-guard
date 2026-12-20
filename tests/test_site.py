@@ -46,6 +46,7 @@ class ExportTests(unittest.TestCase):
         data = dataset(render(live=True, data={"deals": [], "deliveries": []}))
         self.assertEqual(data["cases"], [])
         self.assertNotIn("crm", data)
+        self.assertNotIn("agent", data)
         self.assertEqual(data["evaluation"]["total"], 12)
         self.assertEqual(data["evaluation"]["results"][0]["name"], "Cedar Labs")
 
@@ -87,11 +88,11 @@ class QueueInputTests(unittest.TestCase):
 
 
 class SiteTests(unittest.TestCase):
-    def start_server(self, data=None):
+    def start_server(self, data=None, agent_port=None):
         quiet = patch.object(Handler, "log_message", return_value=None)
         quiet.start()
         self.addCleanup(quiet.stop)
-        self.server = DemoServer(0, data=data)
+        self.server = DemoServer(0, data=data, agent_port=agent_port)
         self.addCleanup(self.server.server_close)
         thread = Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
@@ -119,6 +120,54 @@ class SiteTests(unittest.TestCase):
         initial = dataset(self.request("/"))
         self.assertNotIn("repairs", initial)
         self.assertEqual(initial["cases"], self.request("/api/cases"))
+
+    def test_recording_has_no_live_route_or_post_approval_claims(self):
+        self.start_server()
+        page = dataset(self.request("/"))
+        self.assertFalse(page["agent"]["enabled"])
+        for case in page["cases"]:
+            report = page["agent"]["reports"][case["id"]]
+            self.assertEqual(report["id"], case["id"])
+            self.assertEqual(report["as_of"], page["now"])
+            self.assertEqual(report["route"], case["decision"])
+            self.assertIn(report["status"], ("verified", "abstained"))
+        self.request("/api/investigate", {"id": "HG-001", "version": 8}, 404)
+
+    def test_agent_fails_closed_on_changed_snapshot_and_mismatched_results(self):
+        self.start_server(agent_port=8941)
+        self.assertEqual(dataset(self.request("/"))["agent"], {"enabled": True, "reports": {}})
+        req = {"id": "HG-001", "version": 8}
+        report = {"id": "HG-001", "as_of": NOW, "route": "repair"}
+        before = self.request("/api/cases")
+        with patch("guard.agent.live_report", return_value=report) as run:
+            self.request("/api/investigate", dict(req, extra="details"), 400)
+            self.request("/api/investigate", dict(req, version=7), 409)
+            self.request("/api/investigate", dict(req, id="HG-000"), 404)
+            self.request("/api/investigate", req, 403, origin="https://example.test")
+            with self.server.inference:
+                self.request("/api/investigate", req, 429)
+            run.assert_not_called()
+            self.assertEqual(self.request("/api/investigate", req), report)
+            run.assert_called_once_with(req["id"], 8941)
+            self.assertEqual(self.request("/api/cases"), before)
+            run.return_value = dict(report, route="clear")
+            self.request("/api/investigate", req, 409)
+            run.side_effect = RuntimeError("internal data")
+            self.assertNotIn("internal data", str(self.request("/api/investigate", req, 503)))
+
+            def during_inference(*args):
+                self.request("/api/review", req)
+                return report
+
+            run.side_effect = during_inference
+            self.request("/api/investigate", req, 409)
+            run.reset_mock()
+            self.request("/api/investigate", req, 409)
+            run.assert_not_called()
+
+    def test_agent_never_processes_custom_queue(self):
+        with self.assertRaises(ValueError):
+            DemoServer(0, data={"deals": [], "deliveries": []}, agent_port=8941)
 
     def test_unlabeled_sale_stays_in_queue_and_out_of_benchmark(self):
         data = read_queue(ROOT / "guard" / "fixtures.json")

@@ -1,0 +1,603 @@
+{
+  "HG-001": {
+    "status": "verified",
+    "finding": "stale",
+    "title": "A destination is behind the sale version",
+    "summary": "The highest recorded version for HubSpot is below sale v8.",
+    "next_step": "Ask a human to preview the affected destinations before approving a replay.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 10:02 UTC, version 8."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "09:55 UTC · prospect v7"
+      },
+      {
+        "ref": "E3",
+        "source": "HubSpot",
+        "text": "10:27 UTC · prospect v7"
+      },
+      {
+        "ref": "E4",
+        "source": "ChurnZero",
+        "text": "Latest by version: active v8."
+      }
+    ],
+    "id": "HG-001",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "repair",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-001",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "2 deliveries in arrival order."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1316
+  },
+  "HG-002": {
+    "status": "verified",
+    "finding": "missing",
+    "title": "No delivery recorded for a destination",
+    "summary": "There is no delivery for ChurnZero in the observed window.",
+    "next_step": "Ask a human to preview the affected destinations before approving a replay.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 09:45 UTC, version 3."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "09:47 UTC · customer v3"
+      },
+      {
+        "ref": "E3",
+        "source": "ChurnZero",
+        "text": "No delivery recorded by 10:30 UTC."
+      }
+    ],
+    "id": "HG-002",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "repair",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-002",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "1 deliveries in arrival order."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "ChurnZero",
+        "result": "No delivery by the cutoff."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1468
+  },
+  "HG-003": {
+    "status": "verified",
+    "finding": "stale",
+    "title": "A destination is behind the sale version",
+    "summary": "The highest recorded version for HubSpot and ChurnZero is below sale v12.",
+    "next_step": "Ask a human to preview the affected destinations before approving a replay.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 09:19 UTC, version 12."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "09:05 UTC · prospect v11"
+      },
+      {
+        "ref": "E3",
+        "source": "ChurnZero",
+        "text": "09:07 UTC · pending v11"
+      }
+    ],
+    "id": "HG-003",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "repair",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-003",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "1 deliveries in arrival order."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "ChurnZero",
+        "result": "1 deliveries in arrival order."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1555
+  },
+  "HG-004": {
+    "status": "verified",
+    "finding": "missing",
+    "title": "No delivery recorded for a destination",
+    "summary": "There is no delivery for HubSpot in the observed window.",
+    "next_step": "Ask a human to preview the affected destinations before approving a replay.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 10:15 UTC, version 6."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "No delivery recorded by 10:30 UTC."
+      },
+      {
+        "ref": "E3",
+        "source": "ChurnZero",
+        "text": "Latest by version: active v6."
+      }
+    ],
+    "id": "HG-004",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "repair",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-004",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "No delivery by the cutoff."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1299
+  },
+  "HG-005": {
+    "status": "verified",
+    "finding": "status_conflict",
+    "title": "Incompatible states at the same version",
+    "summary": "HubSpot reports conflicting states for the same version. A replay could hide the conflict.",
+    "next_step": "Verify the saved record in HubSpot with the owner. Keep replay blocked.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 09:56 UTC, version 4."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "09:57 UTC · customer v4"
+      },
+      {
+        "ref": "E3",
+        "source": "HubSpot",
+        "text": "10:01 UTC · prospect v4"
+      },
+      {
+        "ref": "E4",
+        "source": "ChurnZero",
+        "text": "Latest by version: active v4."
+      }
+    ],
+    "id": "HG-005",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "review",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-005",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "2 deliveries in arrival order."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1338
+  },
+  "HG-006": {
+    "status": "verified",
+    "finding": "version_ahead",
+    "title": "A destination version exceeds the sale version",
+    "summary": "ChurnZero reached v10 while the sale is at v9. Replaying the sale could overwrite a newer update.",
+    "next_step": "Verify the saved record in ChurnZero with the owner. Keep replay blocked.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 10:10 UTC, version 9."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "10:11 UTC · customer v9"
+      },
+      {
+        "ref": "E3",
+        "source": "ChurnZero",
+        "text": "10:12 UTC · active v10"
+      }
+    ],
+    "id": "HG-006",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "review",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-006",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "1 deliveries in arrival order."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "ChurnZero",
+        "result": "1 deliveries in arrival order."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1412
+  },
+  "HG-009": {
+    "status": "verified",
+    "finding": "late_retry",
+    "title": "A lower version arrived after a higher one",
+    "summary": "HubSpot received v5 before v4. The event log cannot tell us which update the destination kept. The final recorded Tryton sales stage was won.",
+    "next_step": "Verify the saved record in HubSpot with the owner. Keep replay blocked.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership.",
+      "The Tryton recording covers the sale only. No live HubSpot contact was read."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 09:48 UTC, version 5."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "09:49 UTC · customer v5"
+      },
+      {
+        "ref": "E3",
+        "source": "HubSpot",
+        "text": "10:14 UTC · prospect v4"
+      },
+      {
+        "ref": "E4",
+        "source": "ChurnZero",
+        "text": "Latest by version: active v5."
+      },
+      {
+        "ref": "E5",
+        "source": "Tryton",
+        "text": "Recorded sale: lead → opportunity → converted → won."
+      }
+    ],
+    "id": "HG-009",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "review",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-009",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "2 deliveries in arrival order."
+      },
+      {
+        "tool": "read_crm_evidence",
+        "target": "Tryton",
+        "result": "Recorded opportunity stages: lead → opportunity → converted → won."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1583
+  },
+  "HG-007": {
+    "status": "verified",
+    "finding": "missing",
+    "title": "No delivery recorded for a destination",
+    "summary": "There is no delivery for HubSpot and ChurnZero in the observed window.",
+    "next_step": "Recheck at 10:43 UTC when the 15-minute window ends.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 10:28 UTC, version 1."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "No delivery recorded by 10:30 UTC."
+      },
+      {
+        "ref": "E3",
+        "source": "ChurnZero",
+        "text": "No delivery recorded by 10:30 UTC."
+      }
+    ],
+    "id": "HG-007",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "wait",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-007",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "No delivery by the cutoff."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "ChurnZero",
+        "result": "No delivery by the cutoff."
+      }
+    ],
+    "diagnosis_attempts": 2,
+    "elapsed_ms": 1563
+  },
+  "HG-008": {
+    "status": "verified",
+    "finding": "stale",
+    "title": "A destination is behind the sale version",
+    "summary": "The highest recorded version for ChurnZero is below sale v7.",
+    "next_step": "Recheck at 10:34 UTC when the 15-minute window ends.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 10:19 UTC, version 7."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "10:21 UTC · customer v7"
+      },
+      {
+        "ref": "E3",
+        "source": "ChurnZero",
+        "text": "10:18 UTC · pending v6"
+      }
+    ],
+    "id": "HG-008",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "wait",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-008",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "1 deliveries in arrival order."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "ChurnZero",
+        "result": "1 deliveries in arrival order."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1364
+  },
+  "HG-010": {
+    "status": "verified",
+    "finding": "consistent",
+    "title": "Both histories match the sale",
+    "summary": "Both destinations have the expected status at v2.",
+    "next_step": "No replay indicated by the delivery histories.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 09:54 UTC, version 2."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "09:55 UTC · customer v2"
+      },
+      {
+        "ref": "E3",
+        "source": "ChurnZero",
+        "text": "09:58 UTC · active v2"
+      },
+      {
+        "ref": "E4",
+        "source": "ChurnZero",
+        "text": "09:58 UTC · active v2"
+      }
+    ],
+    "id": "HG-010",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "clear",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-010",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "1 deliveries in arrival order."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "ChurnZero",
+        "result": "2 deliveries in arrival order."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1488
+  },
+  "HG-011": {
+    "status": "verified",
+    "finding": "consistent",
+    "title": "Both histories match the sale",
+    "summary": "Both destinations have the expected status at v10.",
+    "next_step": "No replay indicated by the delivery histories.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 10:25 UTC, version 10."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "10:26 UTC · customer v10"
+      },
+      {
+        "ref": "E3",
+        "source": "ChurnZero",
+        "text": "Latest by version: active v10."
+      }
+    ],
+    "id": "HG-011",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "clear",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-011",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "1 deliveries in arrival order."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1197
+  },
+  "HG-012": {
+    "status": "verified",
+    "finding": "consistent",
+    "title": "Both histories match the sale",
+    "summary": "Both destinations have the expected status at v3.",
+    "next_step": "No replay indicated by the delivery histories.",
+    "limitations": [
+      "Delivery records alone cannot confirm a saved CRM field or campaign membership."
+    ],
+    "evidence": [
+      {
+        "ref": "E1",
+        "source": "Salesforce",
+        "text": "Closed won at 08:52 UTC, version 3."
+      },
+      {
+        "ref": "E2",
+        "source": "HubSpot",
+        "text": "08:53 UTC · customer v3"
+      },
+      {
+        "ref": "E3",
+        "source": "ChurnZero",
+        "text": "Latest by version: active v3."
+      }
+    ],
+    "id": "HG-012",
+    "as_of": "2026-06-12T10:30:00Z",
+    "model": "handoff-qwen",
+    "route": "clear",
+    "calls": [
+      {
+        "tool": "explain_handoff",
+        "target": "HG-012",
+        "result": "Compared three delivery histories."
+      },
+      {
+        "tool": "inspect_delivery",
+        "target": "HubSpot",
+        "result": "1 deliveries in arrival order."
+      }
+    ],
+    "diagnosis_attempts": 1,
+    "elapsed_ms": 1280
+  }
+}

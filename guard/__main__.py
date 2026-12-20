@@ -40,6 +40,8 @@ def main():
     cli.add_argument("--port", type=int, default=8787)
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--export", action="store_true", help="Refresh the offline demo.html")
+    mode.add_argument("--agent", action="store_true", help="Enable on-demand local MCP investigations")
+    cli.add_argument("--model-port", type=int, default=8941, help="Local llama.cpp port for --agent")
     mode.add_argument("--data", type=Path, metavar="FILE",
                       help="Serve a synthetic queue matching guard/fixtures.json")
     args = cli.parse_args()
@@ -48,7 +50,13 @@ def main():
         return
     try:
         data = read_queue(args.data) if args.data else None
-        server = DemoServer(args.port, data=data)
+        if args.agent:
+            from importlib.util import find_spec
+            if not find_spec("mcp"):
+                cli.error("Install requirements-mcp.txt before using --agent.")
+            if not 1 <= args.model_port <= 65535 or args.model_port == args.port:
+                cli.error("Choose a separate local model port between 1 and 65535.")
+        server = DemoServer(args.port, data=data, agent_port=args.model_port if args.agent else None)
     except (OSError, ValueError, sqlite3.IntegrityError) as exc:
         cli.error(str(exc))
     with server:

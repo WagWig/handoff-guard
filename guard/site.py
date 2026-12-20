@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 
 
-def snapshot(data=None, *, live=False, crm_reads=None):
+def snapshot(data=None, *, live=False, crm_reads=None, agent=False):
     """Only the offline demo needs precomputed replays."""
     with closing(Engine(data)) as engine:
         before = engine.cases()
@@ -24,6 +24,11 @@ def snapshot(data=None, *, live=False, crm_reads=None):
             "sql": RECONCILE,
         }
         if data is None:
+            payload["agent"] = {
+                "enabled": bool(live and agent),
+                "reports": {} if live and agent else json.loads(
+                    (ROOT / "docs" / "agent-runs.json").read_text(encoding="utf-8")),
+            }
             payload["crm"] = {
                 "fresh": crm_reads is not None,
                 "reads": crm_reads if crm_reads is not None else json.loads(
@@ -35,8 +40,8 @@ def snapshot(data=None, *, live=False, crm_reads=None):
         return payload
 
 
-def render(live=False, *, data=None, crm_reads=None):
-    payload = snapshot(data, live=live, crm_reads=crm_reads)
+def render(live=False, *, data=None, crm_reads=None, agent=False):
+    payload = snapshot(data, live=live, crm_reads=crm_reads, agent=agent)
     encoded = json.dumps(payload, separators=(",", ":")).replace("<", r"\u003c")
     return (WEB.joinpath("index.html").read_text(encoding="utf-8")
             .replace("/*STYLES*/", WEB.joinpath("style.css").read_text(encoding="utf-8"))
@@ -49,7 +54,7 @@ def export():
 
 
 class Handler(BaseHTTPRequestHandler):
-    """Serve only the app and its three known API routes, never the repository."""
+    """Serve only the app and its known API routes, never the repository."""
 
     def reply(self, code, body, mime="application/json"):
         if mime == "application/json":
@@ -95,9 +100,45 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
         except ValueError:
             return self.reply(400, {"error": "Invalid JSON object."})
+        if self.path == "/api/investigate" and self.server.agent_port is not None:
+            code, body = self.investigate(data)
+            return self.reply(code, body)
         with self.server.lock:
             code, body = self.apply_action(data)
         self.reply(code, body)
+
+    def investigate(self, data):
+        from .agent import live_report
+        from .local_model import ModelError
+
+        if (set(data) != {"id", "version"} or not isinstance(data["id"], str)
+                or type(data["version"]) is not int):
+            return 400, {"error": "Expected a case ID and integer sale version."}
+        case_id = data["id"]
+        conflict = 409, {"error": "The handoff changed. Refresh the queue to inspect its history."}
+        with self.server.lock:
+            expected = self.server.original.get(case_id)
+            if not expected:
+                return 404, {"error": "Unknown case."}
+            if data["version"] != expected["version"] or not self.server.unchanged(expected):
+                return conflict
+        if not self.server.inference.acquire(blocking=False):
+            return 429, {"error": "An investigation is already running. Try again shortly."}
+        try:
+            # Never hold the queue lock across model or MCP calls.
+            report = live_report(case_id, self.server.agent_port)
+        except ModelError as error:
+            return 503, {"error": str(error)}
+        except Exception:
+            return 503, {"error": "Could not verify the MCP records. Check the local agent setup."}
+        finally:
+            self.server.inference.release()
+        with self.server.lock:
+            if (not self.server.unchanged(expected) or report["id"] != case_id
+                    or report["as_of"] != self.server.engine.now
+                    or report["route"] != expected["decision"]):
+                return conflict
+        return 200, report
 
     def apply_action(self, data):
         if self.path == "/api/reset" and not data:
@@ -120,13 +161,21 @@ class Handler(BaseHTTPRequestHandler):
 class DemoServer(ThreadingHTTPServer):
     """Serialize state changes without blocking on a browser's idle sockets."""
 
-    def __init__(self, port, *, data=None, crm_reads=None):
-        self.page = render(live=True, data=data, crm_reads=crm_reads)
+    def __init__(self, port, *, data=None, crm_reads=None, agent_port=None):
+        if agent_port is not None and data is not None:
+            raise ValueError("The MCP agent only covers the bundled handoffs.")
+        self.agent_port = agent_port
+        self.inference = Lock()
+        self.page = render(live=True, data=data, crm_reads=crm_reads, agent=agent_port is not None)
         super().__init__(("127.0.0.1", port), Handler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
         self.lock = Lock()
         self.initial_data = data
         self.engine = Engine(data)
+        self.original = {row["id"]: row for row in self.engine.cases()} if agent_port is not None else {}
+
+    def unchanged(self, expected):
+        return any(row == expected for row in self.engine.cases())
 
     def server_close(self):
         with self.lock:
