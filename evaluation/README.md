@@ -1,5 +1,7 @@
 # Decision checks
 
+This page covers the original SQL policy regression suite. See the [separate agent evaluation](holdout/README.md) for the 36 held-out investigations, model attempts and rules-only comparator.
+
 Run `python -m guard.evaluation` from the repository root. It starts a fresh simulation, prints a JSON report and exits with a nonzero status on any disagreement. Duplicate, missing and unexpected case IDs fail the run.
 
 The [reference cases](reference.json) specify the intended action and rationale for each fictional account at 10:30 UTC on June 12, 2026. The labels come from the scenario descriptions. The SQL policy and the reference share the same design assumptions, so this is a regression suite. It cannot estimate accuracy on unseen customer data.

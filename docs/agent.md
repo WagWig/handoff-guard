@@ -49,7 +49,7 @@ The MCP server sees the original synthetic snapshot. The dashboard excludes cust
 
 The first implementation asked the small model to compare numeric records directly. Only 2 of 12 cases passed validation within the attempt limit. Moving arithmetic and chronological comparisons into Python made the remaining classification narrower and easier to check.
 
-In the bundled run, 11 findings passed on the first attempt. HG-007 passed on the second. Both destinations lacked deliveries and the sale was still inside the waiting window. These cases informed the prompts and checks during development. They provide regression examples only. Independent performance and analyst time saved remain unmeasured.
+In the bundled run, 11 findings passed on the first attempt. HG-007 passed on the second. Both destinations lacked deliveries and the sale was still inside the waiting window. These cases informed the prompts and checks during development. They provide regression examples only. See the [separate 36-case evaluation](../evaluation/holdout/README.md) for first choices, retries and a comparison with rules alone. Analyst time saved remains unmeasured.
 
 To replace the recordings and regenerate the portable demo, run the following with the local model available.
 
