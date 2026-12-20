@@ -23,10 +23,20 @@ Configure the host to launch the server over stdio. Use the absolute paths on yo
 | Command | Path to `.venv/bin/python` or `.venv\Scripts\python.exe` |
 | Arguments | `["-m", "guard.mcp_server"]` |
 
-The host can call two [read-only tools](https://py.sdk.modelcontextprotocol.io/servers/tools/).
+The host can call four [read-only tools](https://py.sdk.modelcontextprotocol.io/servers/tools/).
 
 - `list_handoffs(decision)` lists accounts marked `repair`, `review`, `wait` or `clear`.
-- `explain_handoff(case_id)` returns system states, versions, the event timeline, the decision and a proposed next step.
+- `explain_handoff(case_id)` returns system states, versions, the event timeline, the decision and a proposed next step. Check `has_crm_recording` to see whether the case has independent sales evidence.
+- `inspect_delivery(case_id, target)` returns timestamps, versions and stages for `HubSpot` or `ChurnZero`. Events appear in arrival order, with ingestion sequence breaking ties. An empty list means no deliveries were observed by the cutoff. Duplicate events remain visible.
+- `read_crm_evidence(case_id)` returns the [recorded Tryton opportunity stages](tryton-run.json) for HG-009. Other known cases return `kind: unavailable` and an empty list. The server never contacts HubSpot or runs the Tryton workflow.
+
+All four tools identify the same frozen snapshot in `as_of`. This timestamp describes the synthetic queue. The Tryton recording is a separate exercise with no per-stage timestamps. Unknown case IDs and unsupported destinations produce tool errors.
+
+## Investigate an out-of-order retry
+
+> Open HG-009. Check the arrival order in HubSpot, then inspect the recorded CRM evidence. Which field still needs verification?
+
+The 09:49 customer delivery has version 5. The 10:14 prospect retry has version 4. Sorting by business version alone would omit an important uncertainty. The recording confirms a sale in Tryton, but the contact's current lifecycle stage in HubSpot remains unknown. Keep the handoff under review.
 
 ## Try a late delivery
 
