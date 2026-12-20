@@ -10,3 +10,7 @@ venv/
 .pytest_cache/
 .vscode/
 .idea/
+*.gguf
+llama-b*-bin-*.zip
+llama-server
+llama-server.exe

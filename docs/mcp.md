@@ -2,6 +2,8 @@
 
 The optional server takes a snapshot of the synthetic cases at startup, then closes its database connection. Dashboard actions run separately. The server has no CRM credentials, model calls, SQL interface or write tools.
 
+For a working client that chooses which evidence to retrieve, see the [local investigator](agent.md). It starts the server over stdio for each investigation or batch.
+
 ## Run the integration tests
 
 From the repository root, create a virtual environment with `python -m venv .venv`. Activate it with `.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` in Bash.
