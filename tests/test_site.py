@@ -42,6 +42,17 @@ class ExportTests(unittest.TestCase):
             data = dataset(render(live=True))
         self.assertTrue(any(case["repairable"] for case in data["cases"]))
 
+    def test_holdout_report_is_isolated_from_the_operating_queue(self):
+        offline = dataset(render())
+        custom = dataset(render(live=True, data={"deals": [], "deliveries": []}))
+        holdout = offline["agentEvaluation"]
+        self.assertEqual(holdout, custom["agentEvaluation"])
+        self.assertEqual(len(holdout["results"]), 36)
+        ids = {r["id"] for r in holdout["results"]}
+        self.assertTrue(ids.isdisjoint(c["id"] for c in offline["cases"]))
+        self.assertTrue(ids.isdisjoint(offline["agent"]["reports"]))
+        self.assertNotIn("agent", custom)
+
     def test_empty_queue_keeps_named_benchmark_results(self):
         data = dataset(render(live=True, data={"deals": [], "deliveries": []}))
         self.assertEqual(data["cases"], [])

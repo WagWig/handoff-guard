@@ -6,6 +6,9 @@ import json
 from pathlib import Path
 from threading import Lock
 
+from evaluation.holdout.inputs import load
+from evaluation.holdout.score import RECORDING, score
+
 from .engine import Engine, RECONCILE
 from .evaluation import benchmark
 
@@ -21,6 +24,7 @@ def snapshot(data=None, *, live=False, crm_reads=None, agent=False):
             "now": engine.now,
             "cases": before,
             "evaluation": benchmark(),
+            "agentEvaluation": score(load(RECORDING)),
             "sql": RECONCILE,
         }
         if data is None:

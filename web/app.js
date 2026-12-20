@@ -295,6 +295,81 @@ async function update(c) {
   }
 }
 
+function missedOrRetried(r) {
+  return !r.correct || !r.first_correct || r.choices.length > 1 || r.route !== r.actual_route;
+}
+
+function holdoutCase(r) {
+  const [tone, outcome] = r.status === "error" ? ["repair", "Error"]
+    : r.status === "abstained" ? ["review", "Abstained"]
+    : !r.correct ? ["repair", "Incorrect finding accepted"]
+    : ["clear", r.choices.length > 1 ? "Correct after retry" : "Correct"];
+  const finding = value => `<code>${escape(value)}</code>`;
+  const routeMiss = r.route !== r.actual_route;
+  return `<li${missedOrRetried(r) ? "" : ' class="firstPass"'}>
+    <div class="identity">
+      <h3>${escape(r.id)}</h3><span class="tag ${tone}">${outcome}</span>
+      <small>MCP reads · ${escape(r.calls)} · ${escape(r.elapsed_ms)} ms</small>
+    </div>
+    ${r.comparison ? `<p><strong>${r.novel ? "New comparison" : "Comparison seen in development"}</strong>
+      · ${escape(r.comparison)}</p>` : ""}
+    <dl>
+      <div><dt>Expected finding</dt><dd>${r.findings.map(finding).join(" or ")}</dd></div>
+      <div><dt>Model choices</dt><dd>${r.choices.map(finding).join(" then ") || "None"}</dd></div>
+      <div><dt>Accepted finding</dt><dd>${r.finding ? finding(r.finding) : "None"}</dd></div>
+      ${"rules_finding" in r ? `<div><dt>Rules only</dt><dd>${r.rules_finding ? finding(r.rules_finding) : "None"}</dd></div>` : ""}
+      <div><dt>SQL route</dt><dd class="${routeMiss ? "miss" : ""}">${labels[r.actual_route] || "Unavailable"}
+        <small>Expected ${labels[r.route]}</small></dd></div>
+    </dl>
+    <p>${escape(r.why)}</p>
+    ${r.reads?.length ? `<small>Agent reads · ${r.reads.map(escape).join(" → ")}</small>` : ""}
+  </li>`;
+}
+
+function agentHoldout({metrics: m, results}) {
+  const flaggedCount = results.filter(missedOrRetried).length;
+  const time = ms => ms >= 1000 ? (ms / 1000).toFixed(3) + " s" : ms + " ms";
+  return `<article class="panel holdout" aria-labelledby="holdoutTitle">
+    <div class="identity"><h2 id="holdoutTitle">Agent holdout</h2><span class="tag wait">Recorded local run</span></div>
+    <p>The run used ${m.total} synthetic cases with labels frozen before testing. Production accuracy remains unmeasured.</p>
+    <div class="holdoutGrid">
+      <div class="holdoutTable">
+        <table aria-label="Correct findings across all holdout cases, total MCP reads and median latency">
+          <thead><tr><th scope="col">Method</th><th scope="col">First choice correct</th>
+            <th scope="col">Final correct</th><th scope="col">MCP reads</th><th scope="col">Median time</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Qwen2.5 1.5B</th><td>${m.first_correct} / ${m.total}</td>
+              <td><strong>${m.correct} / ${m.total}</strong></td><td>${m.agent_calls}</td>
+              <td>${time(m.median_ms)}</td></tr>
+            <tr><th scope="row">Rules only</th><td>No model</td>
+              <td><strong>${m.rules_correct} / ${m.total}</strong></td><td>${m.rules_calls}</td>
+              <td>${time(m.rules_median_ms)}</td></tr>
+          </tbody>
+        </table>
+        <p>Rules check both destinations and apply the same validator without a model. Times exclude startup.</p>
+      </div>
+      <div class="holdoutOutcomes">
+        <h3>Agent findings after validation</h3>
+        <dl>
+          <div><dt>Corrected on retry</dt><dd>${m.retried ? `${m.recovered} / ${m.retried}` : "No retries"}</dd></div>
+          <div><dt>Incorrectly accepted</dt><dd>${m.verified - m.correct}</dd></div>
+          <div><dt>Abstentions</dt><dd>${m.abstained}</dd></div>
+          <div><dt>Errors</dt><dd>${m.errors}</dd></div>
+        </dl>
+        <p>The validator allows one retry after an unsupported choice.</p>
+      </div>
+    </div>
+    <p>In the ${m.novel_total} cases with new comparison text, the model got <strong>${m.novel_first_correct} right on the first try</strong> and ${m.novel_correct} after validation and retries.</p>
+    <p>SQL decides the action independently. Its routes matched <strong>${m.route_correct} of ${m.total}</strong> reference decisions in this holdout.</p>
+    <details class="holdoutCases">
+      <summary>Inspect holdout cases (${m.total})</summary>
+      <input type="checkbox" id="onlyFlagged"${flaggedCount ? " checked" : " disabled"}>
+      <label for="onlyFlagged">Only misses and retries (${flaggedCount})</label>
+      <ul>${results.map(holdoutCase).join("")}</ul>
+    </details>
+  </article>`;
+}
+
 function evaluation() {
   const e = data.evaluation;
   const {baseline, policy} = e.repairs;
@@ -308,7 +383,8 @@ function evaluation() {
       <td class="${(r.baseline === "repair") !== (r.expected === "repair") ? "miss" : ""}">${r.baseline === "repair" ? "Propose" : "Withhold"}</td>
       <td>${tag(r.actual)}</td><td>${escape(r.why)}</td></tr>`;
   }).join("");
-  $("evaluation").innerHTML = `<div class="metrics">
+  $("evaluation").innerHTML = `${data.agentEvaluation ? agentHoldout(data.agentEvaluation) + "<h2>SQL policy regression cases</h2>" : ""}
+    <div class="metrics">
       <div class="metric"><span>Repairs proposed</span><b>${baseline.proposed} → ${policy.proposed}</b></div>
       <div class="metric good"><span>Incorrect proposals</span><b>${baseline.incorrect} → ${policy.incorrect}</b></div>
       <div class="metric"><span>Eligible repairs missed</span><b>${baseline.missed} → ${policy.missed}</b></div>
@@ -383,7 +459,8 @@ function crmCheck() {
 function showTab(name) {
   const tabs = {
     queue: ["Customer handoffs", "Check that each closed sale reached marketing and customer success.", "queueTab"],
-    evaluation: ["Policy evaluation", "Frozen regression cases. Approvals and custom queues do not change these results.", "evalTab"],
+    evaluation: [data.agentEvaluation ? "Evaluation" : "Policy evaluation",
+      "Approvals and custom queues do not change these frozen results.", "evalTab"],
     crm: ["CRM verification", data.crm?.fresh
       ? "Fresh Tryton run at startup. Follow the stored opportunity from lead to confirmed sale."
       : "Recorded Tryton run. Compare the same closed sale with four stored CRM states.", "crmTab"]
