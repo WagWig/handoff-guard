@@ -40,6 +40,14 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(metrics["median_ms"], 18.5)
         self.assertEqual(metrics["p90_ms"], 33)
 
+    def test_failed_retry_counts_as_attempted_but_never_recovered(self):
+        batch = fake_batch()
+        batch["predictions"][0].update(status="error", choices=["missing"], diagnosis_attempts=2)
+        metrics = score(batch)["metrics"]
+        self.assertEqual(metrics["retried"], 1)
+        self.assertEqual(metrics["recovered"], 0)
+        self.assertEqual(metrics["errors"], 1)
+
     def test_missing_duplicate_extra_or_mismatched_data_cannot_improve_the_score(self):
         batch = fake_batch()
         rows = batch["predictions"]

@@ -55,3 +55,13 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(row["status"], status)
                 self.assertIsNone(row["finding"])
                 self.assertEqual(row["rules_finding"], "late_retry")
+
+    async def test_failed_second_request_is_still_an_attempt(self):
+        async with holdout_client() as session:
+            model = AsyncMock()
+            model.choose.side_effect = ["inspect_delivery:HubSpot", "finish", "missing",
+                                        ModelError("offline")]
+            row = await observe(session, model, "HG-113")
+            self.assertEqual(row["status"], "error")
+            self.assertEqual(row["choices"], ["missing"])
+            self.assertEqual(row["diagnosis_attempts"], 2)

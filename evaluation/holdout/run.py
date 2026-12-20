@@ -32,6 +32,7 @@ class Trace:
         self.name = model.name
         self.reads = []
         self.choices = []
+        self.attempts = 0
         self.first_prompt = None
 
     async def call_tool(self, name, args):
@@ -39,11 +40,13 @@ class Trace:
         return await self.session.call_tool(name, args)
 
     async def choose(self, task, options):
+        if "abstain" not in options:
+            return await self.model.choose(task, options)
+        self.attempts += 1
+        if self.attempts == 1:
+            self.first_prompt = task
         answer = await self.model.choose(task, options)
-        if "abstain" in options:
-            if not self.choices:
-                self.first_prompt = task
-            self.choices.append(answer)
+        self.choices.append(answer)
         return answer
 
 
@@ -77,6 +80,7 @@ async def observe(session, model, key):
     if "route" in report and report["route"] != baseline["actual_route"]:
         raise ValueError(f"Inconsistent SQL route for {key}")
     return {"id": key, **baseline, "reads": trace.reads, "choices": trace.choices,
+            "diagnosis_attempts": trace.attempts,
             "finding": report["finding"], "status": report["status"], "elapsed_ms": elapsed}
 
 
