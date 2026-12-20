@@ -68,16 +68,23 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404, {"error": "Unknown route."})
 
     def do_POST(self):
+        # Consume bounded input before replying, including rejected submissions.
+        # Closing a socket with unread data can reset the connection on Windows.
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 1024:
+                raise ValueError
+            self.connection.settimeout(5)
+            raw = self.rfile.read(size)
+        except (ValueError, TimeoutError):
+            return self.reply(400, {"error": "Invalid request body."})
         origin = self.headers.get("Origin")
         if origin and origin != self.server.origin:
             return self.reply(403, {"error": "Local origin required."})
         if self.headers.get_content_type() != "application/json":
             return self.reply(415, {"error": "Send JSON."})
         try:
-            size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 1024:
-                raise ValueError
-            data = json.loads(self.rfile.read(size))
+            data = json.loads(raw)
             if not isinstance(data, dict):
                 raise ValueError
         except ValueError:
