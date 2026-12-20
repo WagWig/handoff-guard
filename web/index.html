@@ -14,6 +14,7 @@
     <div class="brand"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#64ecc4"/><path d="M6 11h19l-5-5M26 21H7l5 5" stroke="#132f34" stroke-width="2.8" stroke-linejoin="round"/></svg>Handoff Guard</div>
     <nav aria-label="Workspace">
       <button id="queueTab" aria-pressed="true">Review queue</button>
+      <button id="crmTab" aria-pressed="false" hidden>CRM check</button>
       <button id="evalTab" aria-pressed="false">Evaluation</button>
     </nav>
     <span class="demo" id="mode"></span>
@@ -23,7 +24,7 @@
 <main class="wrap">
   <div class="intro">
     <div><h1 id="heading">Customer handoffs</h1><p id="subtitle">Check that each closed sale reached marketing and customer success.</p></div>
-    <div class="tools"><span class="stamp" id="stamp"></span><button id="reset" class="btn">Reset demo</button></div>
+    <div class="tools" id="tools"><span class="stamp" id="stamp"></span><button id="reset" class="btn">Reset demo</button></div>
   </div>
   <section id="queue" aria-label="Handoffs">
     <div id="summary" class="stats" role="group" aria-label="Filter by action"></div>
@@ -37,7 +38,8 @@
     </div>
   </section>
   <section id="evaluation" hidden aria-label="Policy evaluation"></section>
-  <footer><span>Independent sandbox · Synthetic records only · No live CRM connections</span><button id="sql" class="link">View reconciliation SQL</button></footer>
+  <section id="crm" hidden aria-label="CRM verification"></section>
+  <footer><span>Independent sandbox · Synthetic records only · No external CRM writes</span><button id="sql" class="link">View reconciliation SQL</button></footer>
 </main>
 <dialog id="modal" aria-labelledby="modalTitle">
   <div class="row"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">×</button></div>

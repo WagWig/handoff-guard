@@ -124,11 +124,13 @@ function showCase(c) {
     <div class="action ${c.decision}">
       <div><h3>${escape(c.reason)}</h3><p>${escape(advice(c))}</p></div>
       ${c.repairable ? `<button class="btn primary" id="preview">Preview repair ${icon("arrow")}</button>` : ""}
+      ${data.crm && c.id === data.crm.reads[0].case_id ? '<button class="btn" id="viewCRM">See CRM check</button>' : ""}
     </div>
     <div class="row"><h3>Event history</h3><span class="cap">UTC</span></div>
     <ol class="timeline">${history}</ol>`;
   $("brief").onclick = () => brief(c, systems);
   if (c.repairable) $("preview").onclick = () => preview(c);
+  if ($("viewCRM")) $("viewCRM").onclick = () => showTab("crm");
 }
 
 function modal(title, html, action = null, wide = false) {
@@ -211,7 +213,7 @@ async function update(c) {
       cases = c ? cases.map(item => item.id === c.id ? data.repairs[c.id] : item) : data.cases;
     }
     unfilter(c ? c.id : cases[0]?.id);
-    showTab(false);
+    showTab("queue");
     notify(c ? `${c.name} is now in sync. Approval recorded.` : "Demo restored to the initial snapshot.");
   } catch (error) {
     notify(`Could not complete the action. ${error.message}`);
@@ -247,15 +249,80 @@ function evaluation() {
     <p class="metricNote">These are hand-labeled regression cases. They do not estimate production accuracy or financial impact.</p>`;
 }
 
-function showTab(isEval) {
-  $("queue").hidden = isEval;
-  $("evaluation").hidden = !isEval;
-  $("queueTab").setAttribute("aria-pressed", !isEval);
-  $("evalTab").setAttribute("aria-pressed", isEval);
-  $("heading").textContent = isEval ? "Policy evaluation" : "Customer handoffs";
-  $("subtitle").textContent = isEval
-    ? "Frozen regression cases. Approvals and custom queues do not change these results."
-    : "Check that each closed sale reached marketing and customer success.";
+function crmCheck() {
+  const {reads, fresh} = data.crm;
+  const id = reads[0].case_id;
+  const c = data.cases.find(item => item.id === id);
+  if (!c) return;
+  $("crmTab").hidden = false;
+  const actions = {
+    lead: ["Create lead", "A lead exists. The sales team has yet to qualify it."],
+    opportunity: ["Qualify opportunity", "The team qualified the lead. No sale has been confirmed."],
+    converted: ["Issue quote", "Conversion created a sales record. The order is still a quote."],
+    won: ["Confirm sale", "The stored opportunity now supports the closed sale in the source history."]
+  };
+  const steps = reads.map((r, i) => `<button class="crmStep" data-step="${i}" aria-pressed="false">
+    <span class="initials">0${i + 1}</span><span>${actions[r.observed][0]}</span>
+    <span class="tag ${r.result === "match" ? "clear" : "repair"}">${stage(r.result)}</span></button>`).join("");
+  $("crm").innerHTML = `<article class="panel crmPanel">
+    <div class="row top">
+      <div><div class="identity"><h2>${escape(c.name)}</h2><span class="tag wait">Tryton</span></div>
+        <div class="meta">${escape(id)} · Synthetic opportunity · ${money(c.amount)}</div></div>
+      <button class="btn" id="openHistory">View handoff ${icon("arrow")}</button>
+    </div>
+    <div class="crmSplit">
+      <div><h3>Sales workflow</h3>
+        <div class="steps" id="steps">${steps}</div>
+      </div>
+      <div class="crmResult" id="crmResult" aria-live="polite"></div>
+    </div>
+    <div class="action review"><div><h3>Marketing still needs verification</h3>
+      <p>The sale is confirmed in Tryton. An older prospect update arrived last in the HubSpot log.
+      Check the contact before clearing the handoff.</p></div>${tag("review")}</div>
+    <div class="row"><small>${fresh ? "Queried at startup" : "Recorded run"} · Four local reads via Proteus · No external writes</small>
+      <button class="link" id="rawCRM">View evidence</button></div>
+  </article>`;
+  function inspect(step) {
+    const r = reads[step];
+    for (const button of $("steps").children) button.setAttribute("aria-pressed", Number(button.dataset.step) === step);
+    $("crmResult").innerHTML = `<span class="cap">Read ${step + 1} of ${reads.length} · ${escape(r.field)}</span>
+      <div class="crmPair">
+        <div><small>Expected from sale</small><strong>${stage(r.expected)}</strong></div>
+        <div><small>Read from CRM</small><strong>${stage(r.observed)}</strong></div>
+      </div>
+      <p>${actions[r.observed][1]}</p>`;
+  }
+  $("steps").onclick = e => {
+    const button = e.target.closest("[data-step]");
+    if (button) inspect(Number(button.dataset.step));
+  };
+  $("rawCRM").onclick = () => modal("Tryton evidence",
+    `<p>${fresh ? "Collected when this server started." : "Recorded during a local Tryton run."}
+      The independent reader looks up the same opportunity after each change.</p>
+    <pre>${escape(JSON.stringify(reads, null, 2))}</pre>`);
+  $("openHistory").onclick = () => {
+    showTab("queue");
+    unfilter(id);
+    $("case").focus();
+  };
+  inspect(2);
+}
+
+function showTab(name) {
+  const tabs = {
+    queue: ["Customer handoffs", "Check that each closed sale reached marketing and customer success.", "queueTab"],
+    evaluation: ["Policy evaluation", "Frozen regression cases. Approvals and custom queues do not change these results.", "evalTab"],
+    crm: ["CRM verification", data.crm?.fresh
+      ? "Fresh Tryton run at startup. Follow the stored opportunity from lead to confirmed sale."
+      : "Recorded Tryton run. Compare the same closed sale with four stored CRM states.", "crmTab"]
+  };
+  for (const [key, [, , button]] of Object.entries(tabs)) {
+    $(key).hidden = key !== name;
+    $(button).setAttribute("aria-pressed", key === name);
+  }
+  $("tools").hidden = name !== "queue";
+  $("heading").textContent = tabs[name][0];
+  $("subtitle").textContent = tabs[name][1];
 }
 
 function wire() {
@@ -276,13 +343,15 @@ function wire() {
     <h3>1. Compare the evidence</h3>
     <p>Each delivery carries a sale version. A late retry can have a recent timestamp and an old version.</p>
     <h3>2. Choose the next action</h3>
-    <p>Wait up to 15 minutes for missing or stale deliveries. Send conflicting or newer records for human review.
-      If both destinations match, no intervention is needed.</p>
+    <p>Wait up to 15 minutes for missing or stale deliveries. Review newer or conflicting records.
+      If an older version arrives last, verify the stored state before acting.</p>
     <h3>3. Preview before approving</h3>
     <p>Approve an eligible repair and inspect the new events. Check Evaluation for cases where status alone is misleading.</p>
+    ${data.crm ? "<h3>4. Inspect a CRM record</h3><p>Open CRM check and compare the quote with the confirmed sale. The Tryton check covers sales. Marketing requires its own verification.</p>" : ""}
     <p>The clock is fixed. All accounts and deal values are fictional. Reset demo restores all cases.</p>`);
-  $("queueTab").onclick = () => showTab(false);
-  $("evalTab").onclick = () => showTab(true);
+  $("queueTab").onclick = () => showTab("queue");
+  $("evalTab").onclick = () => showTab("evaluation");
+  $("crmTab").onclick = () => showTab("crm");
   $("search").oninput = showAccounts;
   $("showAll").onclick = () => unfilter(cases[0]?.id);
   $("summary").onclick = e => {
@@ -306,7 +375,7 @@ function wire() {
   $("evaluation").onclick = e => {
     const id = e.target.closest("[data-inspect]")?.dataset.inspect;
     if (!id) return;
-    showTab(false);
+    showTab("queue");
     unfilter(id);
     $("case").focus();
     $("case").scrollIntoView({block: "nearest"});
@@ -327,5 +396,7 @@ async function start() {
   summary();
   showAccounts();
   evaluation();
+  if (data.crm) crmCheck();
+  showTab(data.crm?.fresh ? "crm" : "queue");
 }
 start();

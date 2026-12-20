@@ -12,9 +12,28 @@ Download [demo.html](demo.html) with GitHub's **Download raw file** button and o
 
 1. **Cedar Labs** · Compare the 10:27 timestamp with the version on that delivery. Choose **Preview repair**, check the destination and select **Approve in sandbox**. The history now shows an approval and a single HubSpot update.
 2. **Quartz Field** · Select **Manual review** and open this account. Both statuses look right, but ChurnZero is one version ahead of Salesforce. Replaying the sale could discard a newer update. The action is blocked.
-3. **Evaluation** · Inspect three unnecessary repair proposals and a conflict that needs a human decision. **Reset demo** restores the original queue.
+3. **CRM check** · Compare **Issue quote** with **Confirm sale** for Drift Orchard. The recorded Tryton run shows exactly when the opportunity became a win. Open **View handoff** to see why the marketing retry still needs review.
+4. **Evaluation** · Inspect three unnecessary repair proposals. In the review queue, **Reset demo** restores the original handoffs.
 
-The simulation uses a fixed clock, June 12, 2026 at 10:30 UTC. The three platform names identify business roles in a hypothetical integration. There are no vendor credentials, network calls to CRMs, outbound messages or real customer records.
+The simulation uses a fixed clock, June 12, 2026 at 10:30 UTC. Salesforce, HubSpot and ChurnZero in the queue represent hypothetical delivery streams. The dashboard makes no external CRM calls. The optional connectors below run independently.
+
+## Verify a stored record
+
+The latest marketing event in HG-009 says prospect v4. The highest version ever delivered says customer v5. Did the destination actually retain the newer state? The query preserves v5 but routes the handoff to review. Two checks answer different parts of the investigation.
+
+| Question | Evidence | How to reproduce |
+| --- | --- | --- |
+| Was the sale confirmed? | A real, disposable **Tryton** instance. The opportunity moves through `lead`, `opportunity`, `converted` and `won`. The quote alone is insufficient. | [Local setup](docs/tryton.md) · [Recorded field checks](docs/tryton-run.json) |
+| Is the contact marked as a customer? | An optional **HubSpot** reader for a single synthetic contact in a verified developer test account. Tested against simulated HTTP responses only. | [Test account instructions](docs/hubspot.md) |
+
+To collect a fresh set of observations and inspect it in the browser, use Python 3.13 in an isolated virtual environment.
+
+```sh
+python -m pip install -r requirements-tryton.txt
+python -m guard.tryton_demo --serve
+```
+
+Open [the dashboard](http://127.0.0.1:8787/) after initialization. This starts the CRM locally, runs the scenario once and displays its four reads. The reader never changes the sales record. A separate scenario driver advances the synthetic sale. No comparison grants permission to replay events or establishes campaign membership.
 
 ## Run the Python service
 
@@ -57,7 +76,7 @@ python -m guard.evaluation
 python -m guard --export
 ```
 
-The last command regenerates `demo.html` after changes to the fixtures, policy or interface. The optional MCP tests skip until the [SDK is installed](docs/mcp.md).
+The last command regenerates `demo.html` after changes to the fixtures, policy or interface. The optional CRM and MCP integration tests skip without their respective packages. To run the full suite install `requirements-tryton.txt` and [the MCP SDK](docs/mcp.md) in the same environment.
 
 | Policy | Repairs proposed | Incorrect proposals | Eligible repairs missed |
 | --- | ---: | ---: | ---: |

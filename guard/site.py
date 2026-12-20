@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 
 
-def snapshot(data=None, *, live=False):
+def snapshot(data=None, *, live=False, crm_reads=None):
     """Only the offline demo needs precomputed replays."""
     with closing(Engine(data)) as engine:
         before = engine.cases()
@@ -23,14 +23,20 @@ def snapshot(data=None, *, live=False):
             "evaluation": benchmark(),
             "sql": RECONCILE,
         }
+        if data is None:
+            payload["crm"] = {
+                "fresh": crm_reads is not None,
+                "reads": crm_reads if crm_reads is not None else json.loads(
+                    (ROOT / "docs" / "tryton-run.json").read_text(encoding="utf-8")),
+            }
         if not live:
             payload["repairs"] = {c["id"]: engine.review(c["id"], c["version"])
                                   for c in before if c["repairable"]}
         return payload
 
 
-def render(live=False, *, data=None):
-    payload = snapshot(data, live=live)
+def render(live=False, *, data=None, crm_reads=None):
+    payload = snapshot(data, live=live, crm_reads=crm_reads)
     encoded = json.dumps(payload, separators=(",", ":")).replace("<", r"\u003c")
     return (WEB.joinpath("index.html").read_text(encoding="utf-8")
             .replace("/*STYLES*/", WEB.joinpath("style.css").read_text(encoding="utf-8"))
@@ -114,8 +120,8 @@ class Handler(BaseHTTPRequestHandler):
 class DemoServer(ThreadingHTTPServer):
     """Serialize state changes without blocking on a browser's idle sockets."""
 
-    def __init__(self, port, *, data=None):
-        self.page = render(live=True, data=data)
+    def __init__(self, port, *, data=None, crm_reads=None):
+        self.page = render(live=True, data=data, crm_reads=crm_reads)
         super().__init__(("127.0.0.1", port), Handler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
         self.lock = Lock()

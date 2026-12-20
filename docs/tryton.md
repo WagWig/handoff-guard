@@ -18,6 +18,8 @@ python -m guard.tryton_demo
 
 The command starts an in-process [Tryton Sales Opportunity module](https://docs.tryton.org/latest/modules-sale-opportunity/) with its accounting dependencies in an empty SQLite memory database. Give it time to initialize. It uses the [Proteus client](https://docs.tryton.org/latest/client-library/) and Tryton's scenario helpers. No existing ERP installation or sign-in is needed. The CRM database disappears when the command exits. On Windows, Tryton may report the host time zone. The comparison uses stage names only.
 
+Use `python -m guard.tryton_demo --serve` to display a fresh run in the **CRM check** tab. Open the loopback URL printed by the server. The browser shows the four recorded steps from startup. Refreshing the tab does not execute the sales workflow again. Stop the server with Ctrl+C.
+
 The synthetic driver creates one company contact, one salesperson and a lead for the bundled deal. It advances the lead, converts it to a sale, quotes the subscription and confirms the order. The observation code performs a new model query using the record ID and the case reference after each transition. It never assigns the opportunity state directly.
 
 | Business action | State returned by Tryton | Matches the closed sale? |

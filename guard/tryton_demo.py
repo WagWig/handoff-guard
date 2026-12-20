@@ -93,7 +93,11 @@ def run_scenario():
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--record", action="store_true", help="Refresh the bundled CRM evidence")
+    cli.add_argument("--serve", action="store_true", help="Open the results in the local dashboard")
+    cli.add_argument("--port", type=int, default=8787)
     args = cli.parse_args()
+    if args.serve:
+        print("Starting an isolated Tryton CRM and checking the stored opportunity...", flush=True)
     try:
         reads = run_scenario()
     except ImportError as exc:
@@ -102,7 +106,16 @@ def main():
     if args.record:
         path = Path(__file__).resolve().parents[1] / "docs" / "tryton-run.json"
         path.write_text(report + "\n", encoding="utf-8", newline="\n")
-    print(report)
+    if not args.serve:
+        print(report)
+        return
+    from .site import DemoServer
+    with DemoServer(args.port, crm_reads=reads) as server:
+        print(f"Review the four CRM reads at {server.origin}/", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == "__main__":

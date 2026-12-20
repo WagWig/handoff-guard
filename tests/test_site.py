@@ -45,8 +45,18 @@ class ExportTests(unittest.TestCase):
     def test_empty_queue_keeps_named_benchmark_results(self):
         data = dataset(render(live=True, data={"deals": [], "deliveries": []}))
         self.assertEqual(data["cases"], [])
+        self.assertNotIn("crm", data)
         self.assertEqual(data["evaluation"]["total"], 12)
         self.assertEqual(data["evaluation"]["results"][0]["name"], "Cedar Labs")
+
+    def test_dashboard_labels_frozen_and_fresh_crm_runs_separately(self):
+        bundled = dataset(render())["crm"]
+        self.assertFalse(bundled["fresh"])
+        self.assertEqual([row["observed"] for row in bundled["reads"]],
+                         ["lead", "opportunity", "converted", "won"])
+        fresh = dataset(render(live=True, crm_reads=bundled["reads"]))["crm"]
+        self.assertTrue(fresh["fresh"])
+        self.assertEqual(fresh["reads"], bundled["reads"])
 
 
 class QueueInputTests(unittest.TestCase):
