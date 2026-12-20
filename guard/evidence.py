@@ -102,6 +102,35 @@ class Evidence:
             "recorded_sales_stages": self.crm,
         }
 
+    def comparison(self):
+        """Supply arithmetic and chronology explicitly, without the SQL action."""
+        lines, aligned = [], []
+        for target, header in self.headers.items():
+            version = header["version"]
+            if version is None:
+                lines.append(f"{target}: no deliveries recorded by the cutoff.")
+                continue
+            gap = version - self.version
+            state = "same revision as sale"
+            if gap:
+                direction = "ahead" if gap > 0 else "behind"
+                state = f"{direction} by {abs(gap)} revisions"
+            seen = self.reads.get(target, [(version, header["stage"])])
+            values = sorted({s for v, s in seen if v == version})
+            if len(values) > 1:
+                state += ", different statuses at the same revision"
+            elif not gap and values[0] != TARGETS[target][0]:
+                state += ", unexpected status at the same revision"
+            elif not gap:
+                state += ", versions and statuses agree"
+            if seen[-1][0] < version:
+                state += ", arrival order goes backwards"
+            normal = not gap and values == [TARGETS[target][0]] and seen[-1][0] == version
+            (aligned if normal else lines).append(f"{target}: {state}.")
+        # The model is asked to explain an exception, so avoid drowning it in
+        # confirmations from the other system. Keep both systems in the trace.
+        return "\n".join(lines or aligned)
+
     @property
     def ready(self):
         checked = set(self.reads)
@@ -176,7 +205,7 @@ class Evidence:
         elif finding == "missing":
             summary = f"There is no delivery for {names} in the observed window."
         elif finding == "stale":
-            summary = f"The latest delivery for {names} predates sale v{self.version}."
+            summary = f"The highest recorded version for {names} is below sale v{self.version}."
         else:
             summary = f"Both destinations have the expected status at v{self.version}."
         if self.crm:
