@@ -1,0 +1,50 @@
+{
+  "HG-001": {
+    "expected": "repair",
+    "why": "HubSpot still shows prospect at v7 after the grace period. Salesforce and ChurnZero are already at v8."
+  },
+  "HG-002": {
+    "expected": "repair",
+    "why": "ChurnZero has no record and the 15-minute delivery window has elapsed."
+  },
+  "HG-003": {
+    "expected": "repair",
+    "why": "Both destinations are behind the source version after the delivery window."
+  },
+  "HG-004": {
+    "expected": "repair",
+    "why": "HubSpot is missing at exactly 15 minutes. The grace period ends at this boundary."
+  },
+  "HG-005": {
+    "expected": "review",
+    "why": "HubSpot reports prospect at the same version as the closed sale. A person needs to resolve the contradiction."
+  },
+  "HG-006": {
+    "expected": "review",
+    "why": "ChurnZero has a newer version despite the expected status. Replaying an older source could overwrite newer data."
+  },
+  "HG-007": {
+    "expected": "wait",
+    "why": "Neither destination has received the sale yet. Both are still within the delivery window."
+  },
+  "HG-008": {
+    "expected": "wait",
+    "why": "ChurnZero is still pending, but the source update is less than 15 minutes old."
+  },
+  "HG-009": {
+    "expected": "clear",
+    "why": "The current HubSpot record is correct. An older event arriving later must not reverse that update."
+  },
+  "HG-010": {
+    "expected": "clear",
+    "why": "ChurnZero received a duplicate of the current event. The account needs no further action."
+  },
+  "HG-011": {
+    "expected": "clear",
+    "why": "Both destinations already match. A recent sale can be cleared before the grace period ends."
+  },
+  "HG-012": {
+    "expected": "clear",
+    "why": "Both destinations have the expected status and source version."
+  }
+}

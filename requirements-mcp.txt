@@ -1,0 +1,2 @@
+# Optional. The dashboard and reconciliation engine use the standard library.
+mcp==2.4.0

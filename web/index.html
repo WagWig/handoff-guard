@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Handoff Guard · Revenue operations</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23152d34'/%3E%3Cpath d='M7 11h17l-5-5M25 21H8l5 5' stroke='%235fefc5' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<style>/*STYLES*/</style>
+</head>
+<body>
+<header>
+  <div class="wrap head">
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#64ecc4"/><path d="M6 11h19l-5-5M26 21H7l5 5" stroke="#132f34" stroke-width="2.8" stroke-linejoin="round"/></svg>Handoff Guard</div>
+    <nav aria-label="Workspace">
+      <button id="queueTab" aria-pressed="true">Review queue</button>
+      <button id="evalTab" aria-pressed="false">Evaluation</button>
+    </nav>
+    <span class="demo" id="mode"></span>
+    <button class="help" id="help">How it works</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div><h1 id="heading">Customer handoffs</h1><p id="subtitle">Check that each closed sale reached marketing and customer success.</p></div>
+    <div class="tools"><span class="stamp" id="stamp"></span><button id="reset" class="btn">Reset demo</button></div>
+  </div>
+  <section id="queue" aria-label="Handoffs">
+    <div id="summary" class="stats" role="group" aria-label="Filter by action"></div>
+    <div class="workspace">
+      <aside class="panel">
+        <div class="sideHead"><div class="row"><h2>Accounts <span id="count"></span></h2><button class="link" id="showAll">Show all</button></div>
+        <label class="search" id="searchLabel"><input type="search" id="search" placeholder="Find account, owner or ID" aria-label="Find account, owner or ID"></label></div>
+        <div id="accounts" aria-label="Select an account"></div>
+      </aside>
+      <article id="case" tabindex="-1" class="panel"></article>
+    </div>
+  </section>
+  <section id="evaluation" hidden aria-label="Policy evaluation"></section>
+  <footer><span>Independent sandbox · Synthetic records only · No live CRM connections</span><button id="sql" class="link">View reconciliation SQL</button></footer>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+  <div class="row"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">×</button></div>
+  <div id="dialogBody"></div>
+  <div id="dialogFoot"></div>
+</dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<script id="dataset" type="application/json">/*DATA*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

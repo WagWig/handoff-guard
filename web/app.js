@@ -1,0 +1,325 @@
+"use strict";
+
+const $ = id => document.getElementById(id);
+const data = JSON.parse($("dataset").textContent);
+const live = !data.repairs;
+const labels = {repair: "Repair", review: "Review", wait: "Wait", clear: "Clear"};
+const headings = {repair: "Needs repair", review: "Manual review", wait: "In transit", clear: "In sync"};
+let cases = data.cases;
+let selected = cases[0].id;
+let filter = "";
+let noticeTimer;
+
+const escape = value => String(value).replace(/[&<>"']/g, ch => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[ch]);
+const money = n => "$" + n.toLocaleString("en-US");
+const clock = iso => iso.slice(11, 16);
+const stage = value => value ? value[0].toUpperCase() + value.slice(1) : "Missing";
+const tag = key => `<span class="tag ${key}">${labels[key]}</span>`;
+const paths = {
+  repair: "M4 10a8 8 0 0 1 14-3l2 3m0-6v6h-6M20 14a8 8 0 0 1-14 3l-2-3m0 6v-6h6",
+  review: "M12 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M17 15l5 6M12 7v3m0 3v.1",
+  wait: "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 6v6l4 2",
+  clear: "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M7 12l3 3 7-7",
+  help: "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 17v-6m0-4v.2",
+  search: "M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6",
+  arrow: "M3 12h17m-6-6 6 6-6 6",
+  reset: "M4 5v6h6M4 11a8 8 0 1 1 2 7",
+  brief: "M6 3h9l4 4v14H5V3h1M14 3v5h5M9 12h6m-6 4h4",
+  sales: "M5 18v-4m6 4v-8m6 8V6M4 8l5-5",
+  marketing: "M4 10h5l10-5v14L9 14H4zM9 10v4m-2 0 2 6",
+  success: "M6 6h12l-12 12h12M9 12h6"
+};
+function icon(key, size = 17, color = "") {
+  const bg = color ? `<rect width="24" height="24" rx="5" fill="${color}"/>` : "";
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none">
+    ${bg}<path d="${paths[key]}" stroke="${color ? "white" : "currentColor"}" stroke-width="1.9"
+    stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function destinations(c) {
+  return [
+    {name: "HubSpot", area: "Marketing", icon: "marketing", color: "#d95428",
+      state: c.marketing, version: c.marketing_version, goal: "customer"},
+    {name: "ChurnZero", area: "Customer success", icon: "success", color: "#525ab9",
+      state: c.success, version: c.success_version, goal: "active"}
+  ];
+}
+
+function advice(c) {
+  if (c.decision === "review") return "Ask the account owner to verify the conflicting records. Replay is blocked.";
+  if (c.decision === "clear") return "The customer is out of prospect outreach and onboarding is active. No action needed.";
+  if (c.decision === "wait") {
+    const until = new Date(Date.parse(c.updated) + 15 * 60000).toISOString();
+    return `Allow delivery to finish. Check again at ${clock(until)} UTC before intervening.`;
+  }
+  if (c.marketing === "prospect" && c.success === "active") {
+    return "This customer could still receive prospect emails even though onboarding has started.";
+  }
+  if (c.marketing_version === c.version) return "The sale has closed, but customer success may miss the onboarding handoff.";
+  if (c.success_version === c.version) return "Marketing is missing the customer update and may continue prospect outreach.";
+  return "Prospect outreach may continue while the customer waits for onboarding.";
+}
+
+function summary() {
+  $("summary").innerHTML = Object.keys(labels).map(key => {
+    const subset = cases.filter(c => c.decision === key);
+    const total = subset.reduce((sum, c) => sum + c.amount, 0);
+    return `<button class="stat ${key}" data-filter="${key}" aria-pressed="${filter === key}">
+      <span class="mark">${icon(key, 21)}</span><b>${subset.length}</b>
+      <span><span class="statTop">${headings[key]}</span><small>${money(total / 1000)}k in deals</small></span>
+    </button>`;
+  }).join("");
+}
+
+function showAccounts() {
+  const search = $("search").value.toLowerCase().trim();
+  const matches = cases.filter(c => (!filter || c.decision === filter) &&
+    [c.name, c.owner, c.id].some(field => field.toLowerCase().includes(search)));
+  if (!matches.some(c => c.id === selected)) selected = matches[0]?.id;
+  $("count").textContent = matches.length;
+  $("showAll").disabled = !filter && !search;
+  $("accounts").innerHTML = matches.map(c => {
+    const initials = c.name.split(" ").filter(s => s !== "&").map(s => s[0]).slice(0, 2).join("");
+    return `<button class="account" data-id="${escape(c.id)}" aria-current="${selected === c.id}">
+      <span class="initials" aria-hidden="true">${escape(initials)}</span>
+      <span class="accountName">${escape(c.name)}<small>${escape(c.id)} · ${money(c.amount)}</small></span>
+      ${tag(c.decision)}</button>`;
+  }).join("") || '<p class="empty">No matching accounts</p>';
+  showCase(matches.find(c => c.id === selected));
+}
+
+function systemCard(system, version) {
+  const off = system.version !== version || system.state !== system.goal;
+  return `<div class="sys${off ? " off" : ""}">
+    <div class="system">${icon(system.icon, 23, system.color)}${system.name}</div>
+    <div class="status">${escape(stage(system.state))}
+      <span class="version">${system.version == null ? "—" : "v" + system.version}</span></div>
+    <small>${system.area}</small>
+  </div>`;
+}
+
+function showCase(c) {
+  if (!c) {
+    $("case").innerHTML = '<p class="empty">Clear the search or choose another action to see a handoff.</p>';
+    return;
+  }
+  const source = {name: "Salesforce", icon: "sales", color: "#097caf", state: "closed won",
+    goal: "closed won", version: c.version, area: "Source of truth"};
+  const systems = [source, ...destinations(c)];
+  const history = c.events.map(e => `<li>
+      <time datetime="${escape(e.at)}">${clock(e.at)}</time><span></span>
+      <strong>${escape(e.source)} <small>v${e.version}</small></strong><p>${escape(e.detail)}</p>
+    </li>`).join("");
+  const meta = [c.id, c.owner, c.region, money(c.amount)].map(v => `<span>${escape(v)}</span>`).join("");
+  $("case").innerHTML = `<div class="row top">
+      <div><div class="identity"><h2>${escape(c.name)}</h2>${tag(c.decision)}</div><div class="meta">${meta}</div></div>
+      <button class="btn" id="brief">${icon("brief")}Case brief</button>
+    </div>
+    <div class="systems">${systems.map(s => systemCard(s, c.version)).join("")}</div>
+    <div class="action ${c.decision}">
+      <div><h3>${escape(c.reason)}</h3><p>${escape(advice(c))}</p></div>
+      ${c.repairable ? `<button class="btn primary" id="preview">Preview repair ${icon("arrow")}</button>` : ""}
+    </div>
+    <div class="row"><h3>Event history</h3><span class="cap">UTC</span></div>
+    <ol class="timeline">${history}</ol>`;
+  $("brief").onclick = () => brief(c, systems);
+  if (c.repairable) $("preview").onclick = () => preview(c);
+}
+
+function modal(title, html, action = null, wide = false) {
+  $("modalTitle").textContent = title;
+  $("modal").classList.toggle("wide", wide);
+  $("dialogBody").innerHTML = html;
+  $("dialogFoot").innerHTML = `<button class="btn" id="dismiss">${action ? "Cancel" : "Close"}</button>`;
+  $("dismiss").onclick = () => $("modal").close();
+  if (action) {
+    const button = document.createElement("button");
+    button.textContent = "Approve in sandbox";
+    button.className = "btn primary";
+    button.onclick = () => { $("modal").close(); action(); };
+    $("dialogFoot").append(button);
+  }
+  $("modal").showModal();
+  $("modal").scrollTop = 0;
+}
+
+function brief(c, systems) {
+  const lines = systems.map(s =>
+    `${s.name} — ${stage(s.state)}${s.version == null ? "" : " v" + s.version}`);
+  const text = [
+    `[${c.id}] ${c.name} · ${headings[c.decision]}`,
+    `Owner · ${c.owner} (${c.region})`, "", ...lines, "", c.reason, advice(c),
+    ...(c.repairable ? [`Request approval to replay Salesforce v${c.version} to the affected systems.`] : [])
+  ].join("\n");
+  modal("Case brief", `<div class="brief">${escape(text)}</div>
+    <p>This summary uses the current evidence. No message has been sent.</p>`);
+}
+
+function preview(c) {
+  const changes = destinations(c).filter(s => s.version !== c.version);
+  const rows = changes.map(s => `<tr><td>${s.name}</td>
+    <td>${escape(stage(s.state))}${s.version == null ? "" : " v" + s.version}</td>
+    <td><strong>${stage(s.goal)} v${c.version}</strong></td></tr>`).join("");
+  modal("Review proposed repair", `<h3>${escape(c.name)} · ${escape(c.id)}</h3>
+    <p>Replay the closed sale from Salesforce v${c.version}. Only the destinations below will change.</p>
+    <div class="panel overflow"><table><thead><tr><th>Destination</th><th>Current</th><th>After replay</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p>Approval adds a local audit entry and checks the result again. No CRM will be contacted.</p>`,
+    () => update(c));
+}
+
+function notify(text) {
+  clearTimeout(noticeTimer);
+  $("notice").textContent = text;
+  noticeTimer = setTimeout(() => { $("notice").textContent = ""; }, 4100);
+}
+
+async function api(path, payload) {
+  const options = payload ? {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
+  } : {};
+  const response = await fetch("/api/" + path, options);
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error);
+  return body;
+}
+
+function unfilter(id) {
+  filter = "";
+  selected = id;
+  $("search").value = "";
+  summary();
+  showAccounts();
+  const active = $("accounts").querySelector('[aria-current="true"]');
+  if (active) $("accounts").scrollTop = active.offsetTop - $("accounts").firstElementChild.offsetTop;
+}
+
+let busy = false;
+async function update(c) {
+  if (busy) return;
+  busy = true;
+  $("reset").disabled = true;
+  try {
+    if (live) {
+      cases = c ? await api("review", {id: c.id, version: c.version}) : await api("reset", {});
+    } else {
+      cases = c ? cases.map(item => item.id === c.id ? data.repairs[c.id] : item) : data.cases;
+    }
+    unfilter(c ? c.id : cases[0].id);
+    showTab(false);
+    notify(c ? `${c.name} is now in sync. Approval recorded.` : "Demo restored to the initial snapshot.");
+  } catch (error) {
+    notify(`Could not complete the action. ${error.message}`);
+  } finally {
+    busy = false;
+    $("reset").disabled = false;
+  }
+}
+
+function evaluation() {
+  const e = data.evaluation;
+  const rows = e.results.map(r => {
+    const c = data.cases.find(item => item.id === r.id);
+    return `<tr><td><button class="link" data-inspect="${escape(c.id)}">${escape(c.name)}</button>
+      <br><small>${escape(c.id)}</small></td>
+      <td>${labels[r.expected]}</td>
+      <td class="${r.baseline !== r.expected ? "miss" : ""}">${labels[r.baseline]}</td>
+      <td>${tag(r.actual)}</td><td>${escape(r.why)}</td></tr>`;
+  }).join("");
+  $("evaluation").innerHTML = `<div class="metrics">
+      <div class="metric"><span>Status only · matches</span><b>${e.baseline_correct} / ${e.total}</b></div>
+      <div class="metric good"><span>SQL policy · matches</span><b>${e.correct} / ${e.total}</b></div>
+      <div class="metric"><span>Incorrect repair proposals</span><b>${e.baseline_false_repairs} → ${e.false_repairs}</b></div>
+    </div>
+    <p class="metricNote">The baseline proposes a repair whenever either status is off. The SQL policy also
+      checks versions, conflicting events and delivery time. Select an account to inspect its current state.</p>
+    <div class="panel overflow"><table>
+      <thead><tr><th>Account</th><th>Expected</th><th>Baseline</th><th>Policy</th><th>Why this case matters</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p class="metricNote">These are hand-labeled regression cases. They do not estimate production accuracy or financial impact.</p>`;
+}
+
+function showTab(isEval) {
+  $("queue").hidden = isEval;
+  $("evaluation").hidden = !isEval;
+  $("queueTab").setAttribute("aria-pressed", !isEval);
+  $("evalTab").setAttribute("aria-pressed", isEval);
+  $("heading").textContent = isEval ? "Policy evaluation" : "Customer handoffs";
+  $("subtitle").textContent = isEval
+    ? "Results on the original synthetic snapshot, before any approvals."
+    : "Check that each closed sale reached marketing and customer success.";
+}
+
+function wire() {
+  $("help").insertAdjacentHTML("afterbegin", icon("help"));
+  $("reset").insertAdjacentHTML("afterbegin", icon("reset"));
+  $("searchLabel").insertAdjacentHTML("afterbegin", icon("search"));
+  const date = new Date(data.now).toLocaleDateString("en-US", {
+    timeZone: "UTC", year: "numeric", month: "short", day: "numeric"
+  });
+  $("stamp").textContent = `${date} · ${clock(data.now)} UTC`;
+  $("mode").textContent = live ? "Local demo" : "Offline demo";
+  $("reset").onclick = () => update(null);
+  $("close").onclick = () => $("modal").close();
+  $("sql").onclick = () => modal("Reconciliation SQL",
+    `<p>SQLite · Snapshot cutoff ${escape(data.now)}</p><pre>${escape(data.sql)}</pre>`, null, true);
+  $("help").onclick = () => modal("How it works", `
+    <p>Start with Cedar Labs. Sales closed the deal, yet marketing still has the account in its prospect segment.</p>
+    <h3>1. Compare the evidence</h3>
+    <p>Each delivery carries a sale version. A late retry can have a recent timestamp and an old version.</p>
+    <h3>2. Choose the next action</h3>
+    <p>Wait up to 15 minutes for missing or stale deliveries. Send conflicting or newer records for human review.
+      If both destinations match, no intervention is needed.</p>
+    <h3>3. Preview before approving</h3>
+    <p>Approve an eligible repair and inspect the new events. Check Evaluation for cases where status alone is misleading.</p>
+    <p>The clock is fixed. All accounts and deal values are fictional. Reset demo restores all cases.</p>`);
+  $("queueTab").onclick = () => showTab(false);
+  $("evalTab").onclick = () => showTab(true);
+  $("search").oninput = showAccounts;
+  $("showAll").onclick = () => unfilter(cases[0].id);
+  $("summary").onclick = e => {
+    const key = e.target.closest("[data-filter]")?.dataset.filter;
+    if (!key) return;
+    filter = filter === key ? "" : key;
+    $("search").value = "";
+    $("accounts").scrollTop = 0;
+    summary();
+    showAccounts();
+    $("summary").querySelector(`[data-filter="${key}"]`).focus({preventScroll: true});
+  };
+  $("accounts").onclick = e => {
+    const id = e.target.closest("[data-id]")?.dataset.id;
+    if (!id) return;
+    selected = id;
+    for (const item of $("accounts").children) item.setAttribute("aria-current", item.dataset.id === id);
+    showCase(cases.find(c => c.id === id));
+    if (matchMedia("(max-width:820px)").matches) $("case").scrollIntoView({block: "start"});
+  };
+  $("evaluation").onclick = e => {
+    const id = e.target.closest("[data-inspect]")?.dataset.inspect;
+    if (!id) return;
+    showTab(false);
+    unfilter(id);
+    $("case").focus();
+    $("case").scrollIntoView({block: "nearest"});
+  };
+}
+
+async function start() {
+  if (live) {
+    try {
+      cases = await api("cases");
+    } catch {
+      $("subtitle").textContent = "Could not load the local API. Restart the server and refresh.";
+      $("queue").hidden = true;
+      return;
+    }
+  }
+  wire();
+  summary();
+  showAccounts();
+  evaluation();
+}
+start();

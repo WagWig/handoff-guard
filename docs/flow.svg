@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="284" viewBox="0 0 1100 284" role="img" aria-labelledby="title desc">
+  <title id="title">Handoff Guard · Cedar Labs · HG-001</title>
+  <desc id="desc">At 10:30 UTC, 28 minutes after Salesforce marked the sale closed won at version 8, HubSpot still has a prospect at version 7. A human approves a replay to HubSpot. ChurnZero is already active at version 8 and receives no write.</desc>
+  <rect width="1100" height="284" rx="16" fill="#142e35"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="26" y="18" width="32" height="32" rx="9" fill="#64ecc4"/>
+    <path d="M32 29h19l-5-5M52 39H33l5 5" stroke="#142e35" stroke-width="2.7" stroke-linejoin="round" fill="none"/>
+    <text x="71" y="42" font-size="24" font-weight="700" fill="#ffffff">Cedar Labs</text>
+    <text x="217" y="40" font-size="17" font-weight="600" fill="#a9c8c7">HG-001</text>
+    <text x="1074" y="40" font-size="17" text-anchor="end" fill="#d3e4e3">Simulation  ·  12 Jun 2026  ·  10:30 UTC</text>
+    <path d="M26 65H1074" stroke="#38535a"/>
+
+    <rect x="26" y="105" width="247" height="134" rx="12" fill="#faf8ef"/>
+    <text x="46" y="138" font-size="18" font-weight="600" fill="#405960">Salesforce</text>
+    <text x="46" y="179" font-size="24" font-weight="700" fill="#142e35">Closed won · v8</text>
+    <text x="46" y="214" font-size="17" fill="#405960">$48,000 · 10:02 UTC</text>
+
+    <g stroke="#8eb2b4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M273 172H300V126Q300 122 304 122H324m-6-6 6 6-6 6"/>
+      <path d="M300 172V218Q300 222 304 222H324m-6-6 6 6-6 6"/>
+    </g>
+    <circle cx="300" cy="172" r="4" fill="#8eb2b4"/>
+
+    <rect x="334" y="82" width="300" height="80" rx="11" fill="#ffffff"/>
+    <text x="352" y="110" font-size="18" font-weight="700" fill="#142e35">HubSpot</text>
+    <text x="352" y="141" font-size="18" fill="#405960">Prospect · v7</text>
+    <rect x="513" y="106" width="104" height="32" rx="16" fill="#fff0cd"/>
+    <text x="565" y="128" font-size="16" font-weight="700" text-anchor="middle" fill="#854700">Stale</text>
+
+    <rect x="334" y="182" width="300" height="80" rx="11" fill="#ffffff"/>
+    <text x="352" y="210" font-size="18" font-weight="700" fill="#142e35">ChurnZero</text>
+    <text x="352" y="241" font-size="18" fill="#405960">Active · v8</text>
+    <rect x="513" y="206" width="104" height="32" rx="16" fill="#dff8ee"/>
+    <text x="565" y="228" font-size="16" font-weight="700" text-anchor="middle" fill="#006951">Current</text>
+
+    <g font-size="16" font-weight="600">
+      <text x="732" y="101" text-anchor="middle" fill="#ffd386">Human approval</text>
+      <text x="732" y="148" text-anchor="middle" fill="#ffd386">Replay v8</text>
+      <text x="732" y="210" text-anchor="middle" fill="#b6d0d0">No write</text>
+    </g>
+    <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M647 122H816m-7-7 7 7-7 7" stroke="#ffd386"/>
+      <path d="M647 222H816" stroke="#8eb2b4" stroke-dasharray="5 6"/>
+      <path d="m809 215 7 7-7 7" stroke="#8eb2b4"/>
+    </g>
+
+    <rect x="830" y="82" width="244" height="180" rx="12" fill="#1e4247" stroke="#466c6d"/>
+    <path d="M848 172H1056" stroke="#466c6d"/>
+    <g fill="#d3e4e3" font-size="17">
+      <text x="849" y="110">HubSpot</text>
+      <text x="849" y="210">ChurnZero</text>
+    </g>
+    <g fill="#ffffff" font-size="20" font-weight="700">
+      <text x="849" y="141">Customer · v8</text>
+      <text x="849" y="241">Active · v8</text>
+    </g>
+    <g fill="none" stroke="#64ecc4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m1032 122 6 6 12-13"/>
+      <path d="m1032 222 6 6 12-13"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,42 @@
+{
+  "deals": [
+    {"id":"HG-001","name":"Cedar Labs","owner":"Maya Chen","region":"NA","amount":48000,"version":8,"updated":"2026-06-12T10:02:00Z"},
+    {"id":"HG-002","name":"Opal Harbor","owner":"Luca Bell","region":"EMEA","amount":32000,"version":3,"updated":"2026-06-12T09:45:00Z"},
+    {"id":"HG-003","name":"Solara Freight","owner":"Ines Duarte","region":"LATAM","amount":74000,"version":12,"updated":"2026-06-12T09:19:00Z"},
+    {"id":"HG-004","name":"Kiteworks Grove","owner":"Noah Park","region":"APAC","amount":18000,"version":6,"updated":"2026-06-12T10:15:00Z"},
+    {"id":"HG-005","name":"Birch & Vale","owner":"Maya Chen","region":"NA","amount":56000,"version":4,"updated":"2026-06-12T09:56:00Z"},
+    {"id":"HG-006","name":"Quartz Field","owner":"Luca Bell","region":"EMEA","amount":27000,"version":9,"updated":"2026-06-12T10:10:00Z"},
+    {"id":"HG-007","name":"Norte Studio","owner":"Ines Duarte","region":"LATAM","amount":24000,"version":1,"updated":"2026-06-12T10:28:00Z"},
+    {"id":"HG-008","name":"Coral Summit","owner":"Noah Park","region":"APAC","amount":44000,"version":7,"updated":"2026-06-12T10:19:00Z"},
+    {"id":"HG-009","name":"Drift Orchard","owner":"Maya Chen","region":"NA","amount":38000,"version":5,"updated":"2026-06-12T09:48:00Z"},
+    {"id":"HG-010","name":"Lumen Mill","owner":"Luca Bell","region":"EMEA","amount":48000,"version":2,"updated":"2026-06-12T09:54:00Z"},
+    {"id":"HG-011","name":"Lago North","owner":"Ines Duarte","region":"LATAM","amount":21000,"version":10,"updated":"2026-06-12T10:25:00Z"},
+    {"id":"HG-012","name":"Fern Circuit","owner":"Noah Park","region":"APAC","amount":65000,"version":3,"updated":"2026-06-12T08:52:00Z"}
+  ],
+  "deliveries": [
+    {"deal_id":"HG-001","target":"HubSpot","at":"2026-06-12T09:55:00Z","version":7,"stage":"prospect","detail":"Lead entered the prospect segment."},
+    {"deal_id":"HG-001","target":"ChurnZero","at":"2026-06-12T10:04:00Z","version":8,"stage":"active","detail":"Customer onboarding started."},
+    {"deal_id":"HG-001","target":"HubSpot","at":"2026-06-12T10:27:00Z","version":7,"stage":"prospect","detail":"Late retry kept the account in prospect outreach."},
+    {"deal_id":"HG-002","target":"HubSpot","at":"2026-06-12T09:47:00Z","version":3,"stage":"customer","detail":"Removed from prospect outreach."},
+    {"deal_id":"HG-003","target":"HubSpot","at":"2026-06-12T09:05:00Z","version":11,"stage":"prospect","detail":"Account marked as a prospect."},
+    {"deal_id":"HG-003","target":"ChurnZero","at":"2026-06-12T09:07:00Z","version":11,"stage":"pending","detail":"Onboarding pending contract approval."},
+    {"deal_id":"HG-004","target":"ChurnZero","at":"2026-06-12T10:16:00Z","version":6,"stage":"active","detail":"Customer onboarding started."},
+    {"deal_id":"HG-005","target":"HubSpot","at":"2026-06-12T09:57:00Z","version":4,"stage":"customer","detail":"Customer status recorded."},
+    {"deal_id":"HG-005","target":"ChurnZero","at":"2026-06-12T09:59:00Z","version":4,"stage":"active","detail":"Customer onboarding started."},
+    {"deal_id":"HG-005","target":"HubSpot","at":"2026-06-12T10:01:00Z","version":4,"stage":"prospect","detail":"Account reverted to prospect at the same version."},
+    {"deal_id":"HG-006","target":"HubSpot","at":"2026-06-12T10:11:00Z","version":9,"stage":"customer","detail":"Customer status recorded."},
+    {"deal_id":"HG-006","target":"ChurnZero","at":"2026-06-12T10:12:00Z","version":10,"stage":"active","detail":"Received a version ahead of the sales record."},
+    {"deal_id":"HG-008","target":"ChurnZero","at":"2026-06-12T10:18:00Z","version":6,"stage":"pending","detail":"Onboarding pending contract approval."},
+    {"deal_id":"HG-008","target":"HubSpot","at":"2026-06-12T10:21:00Z","version":7,"stage":"customer","detail":"Customer status recorded."},
+    {"deal_id":"HG-009","target":"HubSpot","at":"2026-06-12T09:49:00Z","version":5,"stage":"customer","detail":"Customer status recorded."},
+    {"deal_id":"HG-009","target":"ChurnZero","at":"2026-06-12T09:52:00Z","version":5,"stage":"active","detail":"Customer onboarding started."},
+    {"deal_id":"HG-009","target":"HubSpot","at":"2026-06-12T10:14:00Z","version":4,"stage":"prospect","detail":"Prior prospect event redelivered after the sale."},
+    {"deal_id":"HG-010","target":"HubSpot","at":"2026-06-12T09:55:00Z","version":2,"stage":"customer","detail":"Customer status recorded."},
+    {"deal_id":"HG-010","target":"ChurnZero","at":"2026-06-12T09:58:00Z","version":2,"stage":"active","detail":"Customer onboarding started."},
+    {"deal_id":"HG-010","target":"ChurnZero","at":"2026-06-12T09:58:00Z","version":2,"stage":"active","detail":"Customer onboarding started."},
+    {"deal_id":"HG-011","target":"HubSpot","at":"2026-06-12T10:26:00Z","version":10,"stage":"customer","detail":"Customer status recorded."},
+    {"deal_id":"HG-011","target":"ChurnZero","at":"2026-06-12T10:27:00Z","version":10,"stage":"active","detail":"Customer onboarding started."},
+    {"deal_id":"HG-012","target":"HubSpot","at":"2026-06-12T08:53:00Z","version":3,"stage":"customer","detail":"Customer status recorded."},
+    {"deal_id":"HG-012","target":"ChurnZero","at":"2026-06-12T08:55:00Z","version":3,"stage":"active","detail":"Customer onboarding started."}
+  ]
+}
