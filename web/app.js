@@ -220,6 +220,7 @@ async function update(c) {
 
 function evaluation() {
   const e = data.evaluation;
+  const {baseline, policy} = e.repairs;
   const rows = e.results.map(r => {
     const inQueue = cases.some(item => item.id === r.id && item.name === r.name);
     const account = inQueue
@@ -227,18 +228,18 @@ function evaluation() {
       : escape(r.name);
     return `<tr><td>${account}<br><small>${escape(r.id)}</small></td>
       <td>${labels[r.expected]}</td>
-      <td class="${r.baseline !== r.expected ? "miss" : ""}">${labels[r.baseline]}</td>
+      <td class="${(r.baseline === "repair") !== (r.expected === "repair") ? "miss" : ""}">${r.baseline === "repair" ? "Propose" : "Withhold"}</td>
       <td>${tag(r.actual)}</td><td>${escape(r.why)}</td></tr>`;
   }).join("");
   $("evaluation").innerHTML = `<div class="metrics">
-      <div class="metric"><span>Status only · matches</span><b>${e.baseline_correct} / ${e.total}</b></div>
-      <div class="metric good"><span>SQL policy · matches</span><b>${e.correct} / ${e.total}</b></div>
-      <div class="metric"><span>Incorrect repair proposals</span><b>${e.baseline_false_repairs} → ${e.false_repairs}</b></div>
+      <div class="metric"><span>Repairs proposed</span><b>${baseline.proposed} → ${policy.proposed}</b></div>
+      <div class="metric good"><span>Incorrect proposals</span><b>${baseline.incorrect} → ${policy.incorrect}</b></div>
+      <div class="metric"><span>Eligible repairs missed</span><b>${baseline.missed} → ${policy.missed}</b></div>
     </div>
-    <p class="metricNote">The baseline proposes a repair whenever either status is off. The SQL policy also
-      checks versions, conflicting events and delivery time. Select an account to inspect its current state.</p>
+    <p class="metricNote"><strong>Status only → SQL policy.</strong> Both are scored on whether to propose a repair.
+      The policy also routes cases to review, wait or clear. Its full routing matches ${e.correct} of ${e.total} reference decisions.</p>
     <div class="panel overflow"><table>
-      <thead><tr><th>Account</th><th>Expected</th><th>Baseline</th><th>Policy</th><th>Why this case matters</th></tr></thead>
+      <thead><tr><th>Account</th><th>Expected</th><th>Status only</th><th>SQL route</th><th>Why this case matters</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
     <p class="metricNote">These are hand-labeled regression cases. They do not estimate production accuracy or financial impact.</p>`;
 }

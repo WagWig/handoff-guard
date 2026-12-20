@@ -8,10 +8,12 @@ The [reference cases](reference.json) specify the intended action and rationale 
 
 Both policies see the same destination records after event ordering and deduplication. The simple baseline clears accounts where HubSpot says customer and ChurnZero says active. It proposes repair in every other case. The SQL policy can also defer a recent handoff or flag a conflict for review.
 
-| Policy | Exact decisions | Incorrect repair proposals |
-| --- | ---: | ---: |
-| Stage labels alone | 8 / 12 | 3 |
-| SQL with version and grace checks | 12 / 12 | 0 |
+The shared question is **should we propose a repair?** Counting four-way matches would penalize the baseline for actions it cannot express. Track missed eligible repairs as well, since always withholding would produce zero incorrect proposals.
+
+| Policy | Repairs proposed | Incorrect proposals | Eligible repairs missed |
+| --- | ---: | ---: | ---: |
+| Stage labels alone | 7 | 3 | 0 |
+| SQL with version and grace checks | 4 | 0 | 0 |
 
 An incorrect repair proposal is any recommendation to repair when the reference calls for a different action. The baseline would intervene in two recent handoffs and one same-version conflict. It would also clear a newer-version conflict. The counts describe recommendations before human approval.
 

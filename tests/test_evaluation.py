@@ -11,11 +11,13 @@ class EvaluationTests(unittest.TestCase):
         report = evaluate(reversed(self.cases))
         self.assertEqual(report["total"], 12)
         self.assertEqual(report["correct"], 12)
-        self.assertEqual(report["false_repairs"], 0)
-        self.assertEqual(report["baseline_correct"], 8)
-        self.assertEqual(report["baseline_false_repairs"], 3)
-        failures = [r["id"] for r in report["results"] if r["baseline"] != r["expected"]]
-        self.assertEqual(failures, ["HG-005", "HG-006", "HG-007", "HG-008"])
+        self.assertEqual(report["repairs"], {
+            "baseline": {"proposed": 7, "incorrect": 3, "missed": 0},
+            "policy": {"proposed": 4, "incorrect": 0, "missed": 0},
+        })
+        # A missed conflict is a routing error. Both policies withheld repair.
+        self.assertEqual(report["results"][5]["baseline"], "clear")
+        self.assertEqual(report["results"][5]["expected"], "review")
 
     def test_regressed_predictions_do_not_change_reference_or_baseline(self):
         for case in self.cases:
@@ -23,8 +25,13 @@ class EvaluationTests(unittest.TestCase):
                 case["decision"] = "repair"
         report = evaluate(self.cases)
         self.assertEqual(report["correct"], 10)
-        self.assertEqual(report["false_repairs"], 2)
-        self.assertEqual(report["baseline_correct"], 8)
+        self.assertEqual(report["repairs"]["policy"]["incorrect"], 2)
+        self.assertEqual(report["repairs"]["baseline"]["incorrect"], 3)
+
+    def test_abstaining_on_every_case_does_not_hide_missed_repairs(self):
+        report = evaluate([dict(case, decision="wait") for case in self.cases])
+        self.assertEqual(report["repairs"]["policy"],
+                         {"proposed": 0, "incorrect": 0, "missed": 4})
 
     def test_duplicate_missing_or_unknown_cases_fail(self):
         for sample in (

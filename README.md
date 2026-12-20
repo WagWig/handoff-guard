@@ -12,7 +12,7 @@ Download [demo.html](demo.html) with GitHub's **Download raw file** button and o
 
 1. **Cedar Labs** · Compare the 10:27 timestamp with the version on that delivery. Choose **Preview repair**, check the destination and select **Approve in sandbox**. The history now shows an approval and a single HubSpot update.
 2. **Quartz Field** · Select **Manual review** and open this account. Both statuses look right, but ChurnZero is one version ahead of Salesforce. Replaying the sale could discard a newer update. The action is blocked.
-3. **Evaluation** · Inspect the four cases where a status check alone disagrees with the expected action. **Reset demo** restores the original queue.
+3. **Evaluation** · Inspect three unnecessary repair proposals and a conflict that needs a human decision. **Reset demo** restores the original queue.
 
 The simulation uses a fixed clock, June 12, 2026 at 10:30 UTC. The three platform names identify business roles in a hypothetical integration. There are no vendor credentials, network calls to CRMs, outbound messages or real customer records.
 
@@ -59,10 +59,10 @@ python -m guard --export
 
 The last command regenerates `demo.html` after changes to the fixtures, policy or interface. The optional MCP tests skip until the [SDK is installed](docs/mcp.md).
 
-| Policy | Matches with the 12 reference decisions | Incorrect repair proposals |
-| --- | ---: | ---: |
-| Destination statuses only | 8 | 3 |
-| SQL policy | 12 | 0 |
+| Policy | Repairs proposed | Incorrect proposals | Eligible repairs missed |
+| --- | ---: | ---: | ---: |
+| Destination statuses only | 7 | 3 | 0 |
+| SQL policy | 4 | 0 | 0 |
 
 The simpler rule would repair two recent handoffs and one conflict, then miss another conflict entirely. These are [designed regression scenarios](evaluation/README.md). They establish expected behavior for the supplied cases. Production accuracy, time saved and financial impact remain unmeasured.
 

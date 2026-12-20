@@ -54,15 +54,21 @@ def evaluate(cases):
         for key, label in reference.items()
     ]
 
-    def false_repairs(field):
-        return sum(r[field] == "repair" and r["expected"] != "repair" for r in results)
+    def repair_counts(field):
+        # Compare only the decision both policies can make.
+        counts = {"proposed": 0, "incorrect": 0, "missed": 0}
+        for r in results:
+            proposed = r[field] == "repair"
+            eligible = r["expected"] == "repair"
+            counts["proposed"] += proposed
+            counts["incorrect"] += proposed and not eligible
+            counts["missed"] += eligible and not proposed
+        return counts
 
     return {
         "total": len(results),
         "correct": sum(r["actual"] == r["expected"] for r in results),
-        "baseline_correct": sum(r["baseline"] == r["expected"] for r in results),
-        "false_repairs": false_repairs("actual"),
-        "baseline_false_repairs": false_repairs("baseline"),
+        "repairs": {"baseline": repair_counts("baseline"), "policy": repair_counts("actual")},
         "results": results,
     }
 
