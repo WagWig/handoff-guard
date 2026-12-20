@@ -1,14 +1,11 @@
 import unittest
-from contextlib import closing
 
-from guard.engine import Engine
-from guard.evaluation import evaluate
+from guard.evaluation import benchmark_cases, evaluate
 
 
 class EvaluationTests(unittest.TestCase):
     def setUp(self):
-        with closing(Engine()) as engine:
-            self.cases = engine.cases()
+        self.cases = benchmark_cases()
 
     def test_regression_suite(self):
         report = evaluate(reversed(self.cases))
@@ -33,6 +30,7 @@ class EvaluationTests(unittest.TestCase):
         for sample in (
             self.cases + self.cases[:1],
             self.cases[1:],
+            self.cases + [dict(self.cases[0], id="HG-013")],
             self.cases[1:] + [dict(self.cases[0], id="unknown")],
         ):
             with self.subTest(ids=[case["id"] for case in sample]):

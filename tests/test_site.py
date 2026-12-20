@@ -1,11 +1,16 @@
 import json
 import unittest
-from contextlib import closing
+from contextlib import closing, redirect_stderr
 from http.client import HTTPConnection
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 from unittest.mock import patch
 
+from guard.__main__ import main, read_queue
 from guard.engine import Engine, NOW, RECONCILE
+from guard.evaluation import benchmark, evaluate
 from guard.site import ROOT, DemoServer, Handler, render, snapshot
 
 
@@ -23,7 +28,7 @@ class ExportTests(unittest.TestCase):
         data = snapshot()
         self.assertEqual(data["now"], NOW)
         self.assertEqual(data["sql"], RECONCILE)
-        self.assertEqual(data["evaluation"]["correct"], len(data["cases"]))
+        self.assertEqual(data["evaluation"], benchmark())
         eligible = {row["id"]: row["version"] for row in data["cases"] if row["repairable"]}
         self.assertEqual(len(eligible), 4)
         self.assertEqual(set(data["repairs"]), set(eligible))
@@ -32,13 +37,51 @@ class ExportTests(unittest.TestCase):
                 self.assertEqual(data["repairs"][case_id], engine.review(case_id, version))
         self.assertEqual(dataset(render()), data)
 
+    def test_live_render_does_not_preapprove_repairs(self):
+        with patch.object(Engine, "review", side_effect=AssertionError("Unexpected replay")):
+            data = dataset(render(live=True))
+        self.assertTrue(any(case["repairable"] for case in data["cases"]))
+
+    def test_empty_queue_keeps_named_benchmark_results(self):
+        data = dataset(render(live=True, data={"deals": [], "deliveries": []}))
+        self.assertEqual(data["cases"], [])
+        self.assertEqual(data["evaluation"]["total"], 12)
+        self.assertEqual(data["evaluation"]["results"][0]["name"], "Cedar Labs")
+
+
+class QueueInputTests(unittest.TestCase):
+    def test_custom_queue_cannot_overwrite_offline_export(self):
+        with patch("sys.argv", ["guard", "--data", "custom.json", "--export"]), \
+                patch("guard.__main__.export") as export, redirect_stderr(StringIO()):
+            with self.assertRaises(SystemExit) as err:
+                main()
+        self.assertEqual(err.exception.code, 2)
+        export.assert_not_called()
+
+    def test_invalid_queue_fields_are_rejected(self):
+        data = read_queue(ROOT / "guard" / "fixtures.json")
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "in.json"
+            for table, key, value in (
+                ("deals", "amount", "47000"),
+                ("deals", "version", True),
+                ("deals", "updated", "2026-01-01"),
+                ("deliveries", "version", 2**53),
+                ("deliveries", "target", None),
+            ):
+                with self.subTest(table=table, key=key):
+                    with patch.dict(data[table][0], {key: value}):
+                        path.write_text(json.dumps(data), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, rf"{table}\[0\]\.{key}"):
+                        read_queue(path)
+
 
 class SiteTests(unittest.TestCase):
-    def setUp(self):
+    def start_server(self, data=None):
         quiet = patch.object(Handler, "log_message", return_value=None)
         quiet.start()
         self.addCleanup(quiet.stop)
-        self.server = DemoServer(0)
+        self.server = DemoServer(0, data=data)
         self.addCleanup(self.server.server_close)
         thread = Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
@@ -62,11 +105,32 @@ class SiteTests(unittest.TestCase):
             return data
 
     def test_live_page_uses_api_instead_of_precomputed_repairs(self):
+        self.start_server()
         initial = dataset(self.request("/"))
         self.assertNotIn("repairs", initial)
         self.assertEqual(initial["cases"], self.request("/api/cases"))
 
+    def test_unlabeled_sale_stays_in_queue_and_out_of_benchmark(self):
+        data = read_queue(ROOT / "guard" / "fixtures.json")
+        data["deals"].append(dict(data["deals"][0], id="HG-013", name="New sale"))
+        data["deals"][0]["name"] = "Literal /*APP*/ and </script>"
+        self.start_server(data)
+        page = dataset(self.request("/"))
+        queue = self.request("/api/cases")
+        self.assertEqual(page["cases"], queue)
+        self.assertEqual(len(queue), 13)
+        self.assertEqual(queue[0]["name"], data["deals"][0]["name"])
+        self.assertEqual(page["evaluation"], benchmark())
+        self.assertEqual(page["evaluation"]["total"], 12)
+        self.assertEqual(page["evaluation"]["results"][0]["name"], "Cedar Labs")
+        with self.assertRaisesRegex(ValueError, "HG-013"):
+            evaluate(queue)
+        action = {"id": "HG-013", "version": queue[-1]["version"]}
+        self.assertEqual(self.request("/api/review", action)[-1]["decision"], "clear")
+        self.assertEqual(self.request("/api/reset", {}), queue)
+
     def test_review_retry_and_reset(self):
+        self.start_server()
         initial = self.request("/api/cases")
         action = {"id": "HG-001", "version": 8}
         changed = self.request("/api/review", action)
@@ -78,6 +142,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(self.request("/api/cases"), initial)
 
     def test_invalid_reviews_do_not_change_state(self):
+        self.start_server()
         initial = self.request("/api/cases")
         for status, body in (
             (409, {"id": "HG-001", "version": 7}),
@@ -94,6 +159,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(self.request("/api/cases"), initial)
 
     def test_only_expected_json_routes_accept_local_changes(self):
+        self.start_server()
         action = {"id": "HG-001", "version": 8}
         self.request("/api/review", action, 415, mime="text/plain")
         self.request("/api/review", action, 403, origin="https://example.test")

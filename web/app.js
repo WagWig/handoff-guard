@@ -6,7 +6,7 @@ const live = !data.repairs;
 const labels = {repair: "Repair", review: "Review", wait: "Wait", clear: "Clear"};
 const headings = {repair: "Needs repair", review: "Manual review", wait: "In transit", clear: "In sync"};
 let cases = data.cases;
-let selected = cases[0].id;
+let selected = cases[0]?.id;
 let filter = "";
 let noticeTimer;
 
@@ -207,7 +207,7 @@ async function update(c) {
     } else {
       cases = c ? cases.map(item => item.id === c.id ? data.repairs[c.id] : item) : data.cases;
     }
-    unfilter(c ? c.id : cases[0].id);
+    unfilter(c ? c.id : cases[0]?.id);
     showTab(false);
     notify(c ? `${c.name} is now in sync. Approval recorded.` : "Demo restored to the initial snapshot.");
   } catch (error) {
@@ -221,9 +221,11 @@ async function update(c) {
 function evaluation() {
   const e = data.evaluation;
   const rows = e.results.map(r => {
-    const c = data.cases.find(item => item.id === r.id);
-    return `<tr><td><button class="link" data-inspect="${escape(c.id)}">${escape(c.name)}</button>
-      <br><small>${escape(c.id)}</small></td>
+    const inQueue = cases.some(item => item.id === r.id && item.name === r.name);
+    const account = inQueue
+      ? `<button class="link" data-inspect="${escape(r.id)}">${escape(r.name)}</button>`
+      : escape(r.name);
+    return `<tr><td>${account}<br><small>${escape(r.id)}</small></td>
       <td>${labels[r.expected]}</td>
       <td class="${r.baseline !== r.expected ? "miss" : ""}">${labels[r.baseline]}</td>
       <td>${tag(r.actual)}</td><td>${escape(r.why)}</td></tr>`;
@@ -248,7 +250,7 @@ function showTab(isEval) {
   $("evalTab").setAttribute("aria-pressed", isEval);
   $("heading").textContent = isEval ? "Policy evaluation" : "Customer handoffs";
   $("subtitle").textContent = isEval
-    ? "Results on the original synthetic snapshot, before any approvals."
+    ? "Frozen regression cases. Approvals and custom queues do not change these results."
     : "Check that each closed sale reached marketing and customer success.";
 }
 
@@ -278,7 +280,7 @@ function wire() {
   $("queueTab").onclick = () => showTab(false);
   $("evalTab").onclick = () => showTab(true);
   $("search").oninput = showAccounts;
-  $("showAll").onclick = () => unfilter(cases[0].id);
+  $("showAll").onclick = () => unfilter(cases[0]?.id);
   $("summary").onclick = e => {
     const key = e.target.closest("[data-filter]")?.dataset.filter;
     if (!key) return;

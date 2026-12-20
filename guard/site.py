@@ -7,35 +7,35 @@ from pathlib import Path
 from threading import Lock
 
 from .engine import Engine, RECONCILE
-from .evaluation import evaluate
+from .evaluation import benchmark
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 
 
-def snapshot():
-    """Capture real SQL results, including each possible independent replay."""
-    with closing(Engine()) as engine:
+def snapshot(data=None, *, live=False):
+    """Only the offline demo needs precomputed replays."""
+    with closing(Engine(data)) as engine:
         before = engine.cases()
-        return {
+        payload = {
             "now": engine.now,
             "cases": before,
-            "evaluation": evaluate(before),
+            "evaluation": benchmark(),
             "sql": RECONCILE,
-            "repairs": {c["id"]: engine.review(c["id"], c["version"])
-                        for c in before if c["repairable"]},
         }
+        if not live:
+            payload["repairs"] = {c["id"]: engine.review(c["id"], c["version"])
+                                  for c in before if c["repairable"]}
+        return payload
 
 
-def render(live=False):
-    payload = snapshot()
-    if live:
-        del payload["repairs"]
+def render(live=False, *, data=None):
+    payload = snapshot(data, live=live)
     encoded = json.dumps(payload, separators=(",", ":")).replace("<", r"\u003c")
     return (WEB.joinpath("index.html").read_text(encoding="utf-8")
             .replace("/*STYLES*/", WEB.joinpath("style.css").read_text(encoding="utf-8"))
-            .replace("/*DATA*/", encoded)
-            .replace("/*APP*/", WEB.joinpath("app.js").read_text(encoding="utf-8")))
+            .replace("/*APP*/", WEB.joinpath("app.js").read_text(encoding="utf-8"))
+            .replace("/*DATA*/", encoded))
 
 
 def export():
@@ -89,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
     def apply_action(self, data):
         if self.path == "/api/reset" and not data:
             self.server.engine.close()
-            self.server.engine = Engine()
+            self.server.engine = Engine(self.server.initial_data)
         elif self.path == "/api/review":
             if set(data) != {"id", "version"} or not isinstance(data["id"], str):
                 return 400, {"error": "Expected id and version."}
@@ -107,12 +107,13 @@ class Handler(BaseHTTPRequestHandler):
 class DemoServer(ThreadingHTTPServer):
     """Serialize state changes without blocking on a browser's idle sockets."""
 
-    def __init__(self, port):
+    def __init__(self, port, *, data=None):
+        self.page = render(live=True, data=data)
         super().__init__(("127.0.0.1", port), Handler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
         self.lock = Lock()
-        self.engine = Engine()
-        self.page = render(live=True)
+        self.initial_data = data
+        self.engine = Engine(data)
 
     def server_close(self):
         with self.lock:

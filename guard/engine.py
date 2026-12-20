@@ -31,22 +31,27 @@ class Engine:
 
     now = NOW
 
-    def __init__(self):
-        data = json.loads((ROOT / "fixtures.json").read_text(encoding="utf-8"))
+    def __init__(self, data=None):
+        if data is None:
+            data = json.loads((ROOT / "fixtures.json").read_text(encoding="utf-8"))
         self._lock = RLock()
         self.db = sqlite3.connect(":memory:", check_same_thread=False)
         self.db.row_factory = sqlite3.Row
-        self.db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
-        with self.db:
-            self.db.executemany(
-                "INSERT INTO deals VALUES (:id, :name, :owner, :region, :amount, :version, :updated)",
-                data["deals"],
-            )
-            self.db.executemany(
-                """INSERT INTO deliveries (deal_id, target, at, version, stage, detail)
-                   VALUES (:deal_id, :target, :at, :version, :stage, :detail)""",
-                data["deliveries"],
-            )
+        try:
+            self.db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
+            with self.db:
+                self.db.executemany(
+                    "INSERT INTO deals VALUES (:id, :name, :owner, :region, :amount, :version, :updated)",
+                    data["deals"],
+                )
+                self.db.executemany(
+                    """INSERT INTO deliveries (deal_id, target, at, version, stage, detail)
+                       VALUES (:deal_id, :target, :at, :version, :stage, :detail)""",
+                    data["deliveries"],
+                )
+        except Exception:
+            self.db.close()
+            raise
 
     def close(self):
         with self._lock:

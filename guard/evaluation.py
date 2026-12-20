@@ -4,8 +4,22 @@ import json
 from contextlib import closing
 from pathlib import Path
 
+from .engine import Engine
 
-REFERENCE = Path(__file__).resolve().parents[1] / "evaluation" / "reference.json"
+
+SUITE = Path(__file__).resolve().parents[1] / "evaluation"
+REFERENCE = SUITE / "reference.json"
+
+
+def benchmark_cases():
+    """Run the current SQL on a frozen input, independent of the review queue."""
+    data = json.loads((SUITE / "fixtures.json").read_text(encoding="utf-8"))
+    with closing(Engine(data)) as engine:
+        return engine.cases()
+
+
+def benchmark():
+    return evaluate(benchmark_cases())
 
 
 def _stage_only(case):
@@ -31,6 +45,7 @@ def evaluate(cases):
     results = [
         {
             "id": key,
+            "name": observed[key]["name"],
             "expected": label["expected"],
             "actual": observed[key]["decision"],
             "baseline": _stage_only(observed[key]),
@@ -53,10 +68,7 @@ def evaluate(cases):
 
 
 def main():
-    from .engine import Engine
-
-    with closing(Engine()) as engine:
-        report = evaluate(engine.cases())
+    report = benchmark()
     print(json.dumps(report, indent=2))
     return int(report["correct"] != report["total"])
 
