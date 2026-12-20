@@ -1,0 +1,668 @@
+{
+  "inputs_sha256": "6643dbdc91a1f83ad91f31932601effe5f8a925a190deaba99574e5db9a24c4d",
+  "model_alias": "handoff-qwen",
+  "development_comparisons": [
+    "ChurnZero: ahead by 1 revisions.",
+    "ChurnZero: behind by 1 revisions.",
+    "ChurnZero: no deliveries recorded by the cutoff.",
+    "HubSpot: behind by 1 revisions.",
+    "HubSpot: behind by 1 revisions.\nChurnZero: behind by 1 revisions.",
+    "HubSpot: no deliveries recorded by the cutoff.",
+    "HubSpot: no deliveries recorded by the cutoff.\nChurnZero: no deliveries recorded by the cutoff.",
+    "HubSpot: same revision as sale, different statuses at the same revision.",
+    "HubSpot: same revision as sale, versions and statuses agree, arrival order goes backwards.",
+    "HubSpot: same revision as sale, versions and statuses agree.\nChurnZero: same revision as sale, versions and statuses agree."
+  ],
+  "predictions": [
+    {
+      "id": "HG-101",
+      "rules_finding": "late_retry",
+      "rules_ms": 4,
+      "comparison": "HubSpot: no deliveries recorded by the cutoff.\nChurnZero: behind by 2 revisions, arrival order goes backwards.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "late_retry"
+      ],
+      "finding": "late_retry",
+      "status": "verified",
+      "elapsed_ms": 2747
+    },
+    {
+      "id": "HG-102",
+      "rules_finding": "missing",
+      "rules_ms": 4,
+      "comparison": "HubSpot: no deliveries recorded by the cutoff.",
+      "actual_route": "wait",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "missing"
+      ],
+      "finding": "missing",
+      "status": "verified",
+      "elapsed_ms": 1396
+    },
+    {
+      "id": "HG-103",
+      "rules_finding": "status_conflict",
+      "rules_ms": 4,
+      "comparison": "ChurnZero: behind by 2 revisions, different statuses at the same revision, arrival order goes backwards.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "late_retry",
+        "status_conflict"
+      ],
+      "finding": "status_conflict",
+      "status": "verified",
+      "elapsed_ms": 2712
+    },
+    {
+      "id": "HG-104",
+      "rules_finding": "stale",
+      "rules_ms": 3,
+      "comparison": "HubSpot: behind by 1 revisions.\nChurnZero: behind by 1 revisions.",
+      "actual_route": "wait",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "stale"
+      ],
+      "finding": "stale",
+      "status": "verified",
+      "elapsed_ms": 1643
+    },
+    {
+      "id": "HG-105",
+      "rules_finding": "version_ahead",
+      "rules_ms": 5,
+      "comparison": "HubSpot: no deliveries recorded by the cutoff.\nChurnZero: ahead by 4 revisions.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "stale",
+        "version_ahead"
+      ],
+      "finding": "version_ahead",
+      "status": "verified",
+      "elapsed_ms": 2480
+    },
+    {
+      "id": "HG-106",
+      "rules_finding": "status_conflict",
+      "rules_ms": 4,
+      "comparison": "HubSpot: same revision as sale, different statuses at the same revision.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot"
+      ],
+      "choices": [
+        "status_conflict"
+      ],
+      "finding": "status_conflict",
+      "status": "verified",
+      "elapsed_ms": 1891
+    },
+    {
+      "id": "HG-107",
+      "rules_finding": "version_ahead",
+      "rules_ms": 4,
+      "comparison": "HubSpot: ahead by 1 revisions, different statuses at the same revision, arrival order goes backwards.\nChurnZero: behind by 1 revisions.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "version_ahead"
+      ],
+      "finding": "version_ahead",
+      "status": "verified",
+      "elapsed_ms": 2088
+    },
+    {
+      "id": "HG-108",
+      "rules_finding": "late_retry",
+      "rules_ms": 4,
+      "comparison": "HubSpot: behind by 1 revisions.\nChurnZero: same revision as sale, versions and statuses agree, arrival order goes backwards.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "late_retry"
+      ],
+      "finding": "late_retry",
+      "status": "verified",
+      "elapsed_ms": 1961
+    },
+    {
+      "id": "HG-109",
+      "rules_finding": "stale",
+      "rules_ms": 5,
+      "comparison": "HubSpot: behind by 1 revisions.\nChurnZero: behind by 3 revisions.",
+      "actual_route": "repair",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "stale"
+      ],
+      "finding": "stale",
+      "status": "verified",
+      "elapsed_ms": 1811
+    },
+    {
+      "id": "HG-110",
+      "rules_finding": "missing",
+      "rules_ms": 4,
+      "comparison": "ChurnZero: no deliveries recorded by the cutoff.",
+      "actual_route": "wait",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "missing"
+      ],
+      "finding": "missing",
+      "status": "verified",
+      "elapsed_ms": 1654
+    },
+    {
+      "id": "HG-111",
+      "rules_finding": "consistent",
+      "rules_ms": 5,
+      "comparison": "HubSpot: same revision as sale, versions and statuses agree.\nChurnZero: same revision as sale, versions and statuses agree.",
+      "actual_route": "clear",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "consistent"
+      ],
+      "finding": "consistent",
+      "status": "verified",
+      "elapsed_ms": 1918
+    },
+    {
+      "id": "HG-112",
+      "rules_finding": "version_ahead",
+      "rules_ms": 5,
+      "comparison": "HubSpot: ahead by 3 revisions.\nChurnZero: ahead by 1 revisions.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "version_ahead"
+      ],
+      "finding": "version_ahead",
+      "status": "verified",
+      "elapsed_ms": 2015
+    },
+    {
+      "id": "HG-113",
+      "rules_finding": "late_retry",
+      "rules_ms": 4,
+      "comparison": "HubSpot: same revision as sale, versions and statuses agree, arrival order goes backwards.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot"
+      ],
+      "choices": [
+        "late_retry"
+      ],
+      "finding": "late_retry",
+      "status": "verified",
+      "elapsed_ms": 1730
+    },
+    {
+      "id": "HG-114",
+      "rules_finding": "late_retry",
+      "rules_ms": 6,
+      "comparison": "ChurnZero: same revision as sale, versions and statuses agree, arrival order goes backwards.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "late_retry"
+      ],
+      "finding": "late_retry",
+      "status": "verified",
+      "elapsed_ms": 1900
+    },
+    {
+      "id": "HG-115",
+      "rules_finding": "version_ahead",
+      "rules_ms": 5,
+      "comparison": "HubSpot: ahead by 1 revisions.\nChurnZero: behind by 1 revisions, different statuses at the same revision.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "version_ahead"
+      ],
+      "finding": "version_ahead",
+      "status": "verified",
+      "elapsed_ms": 2079
+    },
+    {
+      "id": "HG-116",
+      "rules_finding": "consistent",
+      "rules_ms": 6,
+      "comparison": "HubSpot: same revision as sale, versions and statuses agree.\nChurnZero: same revision as sale, versions and statuses agree.",
+      "actual_route": "clear",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "consistent"
+      ],
+      "finding": "consistent",
+      "status": "verified",
+      "elapsed_ms": 1891
+    },
+    {
+      "id": "HG-117",
+      "rules_finding": "status_conflict",
+      "rules_ms": 4,
+      "comparison": "HubSpot: behind by 1 revisions.\nChurnZero: same revision as sale, unexpected status at the same revision.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "status_conflict"
+      ],
+      "finding": "status_conflict",
+      "status": "verified",
+      "elapsed_ms": 2043
+    },
+    {
+      "id": "HG-118",
+      "rules_finding": "consistent",
+      "rules_ms": 5,
+      "comparison": "HubSpot: same revision as sale, versions and statuses agree.\nChurnZero: same revision as sale, versions and statuses agree.",
+      "actual_route": "clear",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "consistent"
+      ],
+      "finding": "consistent",
+      "status": "verified",
+      "elapsed_ms": 2003
+    },
+    {
+      "id": "HG-119",
+      "rules_finding": "status_conflict",
+      "rules_ms": 4,
+      "comparison": "HubSpot: same revision as sale, unexpected status at the same revision.\nChurnZero: no deliveries recorded by the cutoff.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "status_conflict"
+      ],
+      "finding": "status_conflict",
+      "status": "verified",
+      "elapsed_ms": 2065
+    },
+    {
+      "id": "HG-120",
+      "rules_finding": "stale",
+      "rules_ms": 5,
+      "comparison": "HubSpot: behind by 1 revisions.",
+      "actual_route": "wait",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "stale"
+      ],
+      "finding": "stale",
+      "status": "verified",
+      "elapsed_ms": 1932
+    },
+    {
+      "id": "HG-121",
+      "rules_finding": "stale",
+      "rules_ms": 4,
+      "comparison": "ChurnZero: behind by 1 revisions.",
+      "actual_route": "wait",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "stale"
+      ],
+      "finding": "stale",
+      "status": "verified",
+      "elapsed_ms": 1854
+    },
+    {
+      "id": "HG-122",
+      "rules_finding": "stale",
+      "rules_ms": 5,
+      "comparison": "HubSpot: behind by 3 revisions.",
+      "actual_route": "repair",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "stale"
+      ],
+      "finding": "stale",
+      "status": "verified",
+      "elapsed_ms": 1823
+    },
+    {
+      "id": "HG-123",
+      "rules_finding": "stale",
+      "rules_ms": 5,
+      "comparison": "ChurnZero: behind by 1 revisions.",
+      "actual_route": "repair",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "stale"
+      ],
+      "finding": "stale",
+      "status": "verified",
+      "elapsed_ms": 1768
+    },
+    {
+      "id": "HG-124",
+      "rules_finding": "consistent",
+      "rules_ms": 4,
+      "comparison": "HubSpot: same revision as sale, versions and statuses agree.\nChurnZero: same revision as sale, versions and statuses agree.",
+      "actual_route": "clear",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "consistent"
+      ],
+      "finding": "consistent",
+      "status": "verified",
+      "elapsed_ms": 1729
+    },
+    {
+      "id": "HG-125",
+      "rules_finding": "missing",
+      "rules_ms": 5,
+      "comparison": "HubSpot: no deliveries recorded by the cutoff.",
+      "actual_route": "repair",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "missing"
+      ],
+      "finding": "missing",
+      "status": "verified",
+      "elapsed_ms": 1739
+    },
+    {
+      "id": "HG-126",
+      "rules_finding": "missing",
+      "rules_ms": 7,
+      "comparison": "ChurnZero: no deliveries recorded by the cutoff.",
+      "actual_route": "repair",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "missing"
+      ],
+      "finding": "missing",
+      "status": "verified",
+      "elapsed_ms": 1760
+    },
+    {
+      "id": "HG-127",
+      "rules_finding": "late_retry",
+      "rules_ms": 4,
+      "comparison": "HubSpot: same revision as sale, unexpected status at the same revision, arrival order goes backwards.\nChurnZero: ahead by 1 revisions.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "status_conflict",
+        "late_retry"
+      ],
+      "finding": "late_retry",
+      "status": "verified",
+      "elapsed_ms": 3225
+    },
+    {
+      "id": "HG-128",
+      "rules_finding": "consistent",
+      "rules_ms": 4,
+      "comparison": "HubSpot: same revision as sale, versions and statuses agree.\nChurnZero: same revision as sale, versions and statuses agree.",
+      "actual_route": "clear",
+      "reads": [
+        "explain_handoff",
+        "HubSpot"
+      ],
+      "choices": [
+        "consistent"
+      ],
+      "finding": "consistent",
+      "status": "verified",
+      "elapsed_ms": 1751
+    },
+    {
+      "id": "HG-129",
+      "rules_finding": "late_retry",
+      "rules_ms": 4,
+      "comparison": "HubSpot: behind by 1 revisions, arrival order goes backwards.\nChurnZero: same revision as sale, versions and statuses agree, arrival order goes backwards.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "late_retry"
+      ],
+      "finding": "late_retry",
+      "status": "verified",
+      "elapsed_ms": 2037
+    },
+    {
+      "id": "HG-130",
+      "rules_finding": "version_ahead",
+      "rules_ms": 5,
+      "comparison": "HubSpot: ahead by 1 revisions.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "version_ahead"
+      ],
+      "finding": "version_ahead",
+      "status": "verified",
+      "elapsed_ms": 1945
+    },
+    {
+      "id": "HG-131",
+      "rules_finding": "missing",
+      "rules_ms": 4,
+      "comparison": "HubSpot: behind by 1 revisions.\nChurnZero: no deliveries recorded by the cutoff.",
+      "actual_route": "repair",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "stale"
+      ],
+      "finding": "stale",
+      "status": "verified",
+      "elapsed_ms": 2074
+    },
+    {
+      "id": "HG-132",
+      "rules_finding": "consistent",
+      "rules_ms": 5,
+      "comparison": "HubSpot: same revision as sale, versions and statuses agree.\nChurnZero: same revision as sale, versions and statuses agree.",
+      "actual_route": "clear",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "consistent"
+      ],
+      "finding": "consistent",
+      "status": "verified",
+      "elapsed_ms": 1762
+    },
+    {
+      "id": "HG-133",
+      "rules_finding": "missing",
+      "rules_ms": 4,
+      "comparison": "HubSpot: no deliveries recorded by the cutoff.\nChurnZero: behind by 2 revisions.",
+      "actual_route": "wait",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "stale"
+      ],
+      "finding": "stale",
+      "status": "verified",
+      "elapsed_ms": 1726
+    },
+    {
+      "id": "HG-134",
+      "rules_finding": "status_conflict",
+      "rules_ms": 6,
+      "comparison": "HubSpot: same revision as sale, unexpected status at the same revision.\nChurnZero: same revision as sale, unexpected status at the same revision.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "status_conflict"
+      ],
+      "finding": "status_conflict",
+      "status": "verified",
+      "elapsed_ms": 2156
+    },
+    {
+      "id": "HG-135",
+      "rules_finding": "version_ahead",
+      "rules_ms": 4,
+      "comparison": "ChurnZero: ahead by 1 revisions, arrival order goes backwards.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "late_retry",
+        "version_ahead"
+      ],
+      "finding": "version_ahead",
+      "status": "verified",
+      "elapsed_ms": 2482
+    },
+    {
+      "id": "HG-136",
+      "rules_finding": "late_retry",
+      "rules_ms": 5,
+      "comparison": "HubSpot: same revision as sale, versions and statuses agree, arrival order goes backwards.\nChurnZero: same revision as sale, different statuses at the same revision.",
+      "actual_route": "review",
+      "reads": [
+        "explain_handoff",
+        "HubSpot",
+        "ChurnZero"
+      ],
+      "choices": [
+        "consistent",
+        "late_retry"
+      ],
+      "finding": "late_retry",
+      "status": "verified",
+      "elapsed_ms": 3274
+    }
+  ]
+}
