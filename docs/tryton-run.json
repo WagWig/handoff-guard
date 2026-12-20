@@ -1,0 +1,38 @@
+[
+  {
+    "case_id": "HG-009",
+    "source": "Tryton",
+    "field": "sale.opportunity.state",
+    "expected": "won",
+    "observed": "lead",
+    "result": "mismatch",
+    "queue_decision": "review"
+  },
+  {
+    "case_id": "HG-009",
+    "source": "Tryton",
+    "field": "sale.opportunity.state",
+    "expected": "won",
+    "observed": "opportunity",
+    "result": "mismatch",
+    "queue_decision": "review"
+  },
+  {
+    "case_id": "HG-009",
+    "source": "Tryton",
+    "field": "sale.opportunity.state",
+    "expected": "won",
+    "observed": "converted",
+    "result": "mismatch",
+    "queue_decision": "review"
+  },
+  {
+    "case_id": "HG-009",
+    "source": "Tryton",
+    "field": "sale.opportunity.state",
+    "expected": "won",
+    "observed": "won",
+    "result": "match",
+    "queue_decision": "review"
+  }
+]

@@ -1,0 +1,5 @@
+# Optional local CRM. Proteus and server modules must share a release series.
+proteus==8.2.0
+trytond==8.2.6
+trytond-sale-opportunity==8.2.0
+tzdata>=2025.1
