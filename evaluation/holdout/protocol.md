@@ -9,6 +9,8 @@
 - Reject duplicates, overlap with the 12 development histories, missing rows and unknown IDs. Record whether the final comparison text repeats a development input. A different event history can reduce to the same text, particularly for consistent cases.
 - Use a dedicated MCP process. Never load the answer key during prediction. Do not send the SQL route, IDs or rationales to the model. Keep the original dashboard queue, CRM recording and evaluation fixtures separate.
 
+The two AI labeling passes agreed on all 36 routes and sets of acceptable findings before inference. The five cases with two equally actionable findings are HG-115, HG-127, HG-131, HG-133 and HG-136. The split contains 18 reviews and six each for waiting, repair and clear. This deliberately overrepresents review cases.
+
 ## What counts
 
 The sale expects `customer` in HubSpot and `active` in ChurnZero. Evaluate each destination at its highest observed version. No arrival means `missing`. Otherwise check in order for a higher version than the sale, conflicting stages at the highest version, a lower version delivered last, an older highest version and an unexpected stage at the sale version. A matching delivery is consistent.
