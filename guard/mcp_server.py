@@ -42,10 +42,10 @@ def _recorded_reads():
     return [{"field": r["field"], "observed": r["observed"]} for r in records]
 
 
-def build_server() -> MCPServer:
+def build_server(data=None) -> MCPServer:
     # Materialize the evidence once. No tool receives a database connection.
     streams = defaultdict(list)
-    with closing(Engine()) as engine:
+    with closing(Engine(data)) as engine:
         cases = {row["id"]: row for row in engine.cases()}
         for row in engine.db.execute(
             """SELECT deal_id, target, at, version, stage
@@ -55,7 +55,7 @@ def build_server() -> MCPServer:
             streams[row["deal_id"], row["target"]].append(
                 {key: row[key] for key in ("at", "version", "stage")}
             )
-    readings = {CASE_ID: _recorded_reads()}
+    readings = {CASE_ID: _recorded_reads()} if data is None else {}
 
     server = MCPServer("Handoff Guard")
 
