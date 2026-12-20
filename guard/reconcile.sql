@@ -8,6 +8,10 @@ ranked AS (
                PARTITION BY deal_id, target
                ORDER BY version DESC, at DESC, seq DESC
            ) AS rn,
+           -- Delivery order is independent of business version order.
+           FIRST_VALUE(version) OVER (
+               PARTITION BY deal_id, target ORDER BY at DESC, seq DESC
+           ) AS last_arrival,
            MIN(stage) OVER by_version <> MAX(stage) OVER by_version AS disputed
     FROM deliveries
     WHERE at <= :now
@@ -20,6 +24,7 @@ checks AS (
                WHEN r.version IS NULL THEN 'missing'
                WHEN r.version > d.version THEN 'ahead'
                WHEN r.disputed THEN 'conflict'
+               WHEN r.last_arrival < r.version THEN 'late'
                WHEN r.version < d.version THEN 'stale'
                WHEN r.stage <> t.expected THEN 'conflict'
                ELSE 'current'
@@ -42,7 +47,8 @@ paired AS (
 classified AS (
     SELECT *,
            CASE
-               WHEN hs IN ('ahead', 'conflict') OR cz IN ('ahead', 'conflict') THEN 'review'
+               WHEN hs IN ('ahead', 'conflict', 'late')
+                 OR cz IN ('ahead', 'conflict', 'late') THEN 'review'
                WHEN hs = 'current' AND cz = 'current' THEN 'clear'
                WHEN age_seconds < 900 THEN 'wait'
                ELSE 'repair'
@@ -51,12 +57,16 @@ classified AS (
 )
 SELECT id, name, owner, region, amount, version, updated,
        marketing, marketing_version, success, success_version, decision,
+       hs = 'late' AS read_marketing, cz = 'late' AS read_success,
        CASE
            WHEN hs = 'ahead' THEN 'HubSpot has a newer version than Salesforce.'
            WHEN cz = 'ahead' THEN 'ChurnZero has a newer version than Salesforce.'
            WHEN hs = 'conflict' THEN 'HubSpot shows conflicting states for the same version.'
            WHEN cz = 'conflict' THEN 'ChurnZero shows conflicting states for the same version.'
-           WHEN decision = 'clear' THEN 'Both systems match the closed sale.'
+           WHEN hs = 'late' AND cz = 'late' THEN 'Both systems received older versions last.'
+           WHEN hs = 'late' THEN 'HubSpot received an older version last.'
+           WHEN cz = 'late' THEN 'ChurnZero received an older version last.'
+           WHEN decision = 'clear' THEN 'Both delivery histories match the closed sale.'
            WHEN decision = 'wait' THEN 'The sale is within the 15-minute sync window.'
            WHEN hs <> 'current' AND cz <> 'current' THEN 'Both systems need the latest sale update.'
            WHEN hs = 'missing' THEN 'HubSpot has no matching record.'

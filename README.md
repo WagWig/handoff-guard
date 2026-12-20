@@ -40,7 +40,7 @@ Assume a single closed opportunity per case and a version number carried from th
 
 | Priority | Evidence | Action |
 | --- | --- | --- |
-| 1 | Destination ahead, conflicting states at its highest version, or unexpected status at the source version | **Review** with the owner. Block replay. |
+| 1 | Older version arrived last, destination ahead, conflicting states at its highest version, or unexpected status at the source version | **Review** the saved record with the owner. Block replay. |
 | 2 | HubSpot has `customer` and ChurnZero has `active` at the sale version | **Clear** immediately. |
 | 3 | A delivery is missing or stale and the sale is less than 15 minutes old | **Wait** for normal delivery. |
 | 4 | A missing or stale delivery remains at or after 15 minutes | **Repair** only the affected destinations after approval. |
@@ -64,7 +64,7 @@ The last command regenerates `demo.html` after changes to the fixtures, policy o
 | Destination statuses only | 7 | 3 | 0 |
 | SQL policy | 4 | 0 | 0 |
 
-The simpler rule would repair two recent handoffs and one conflict, then miss another conflict entirely. These are [designed regression scenarios](evaluation/README.md). They establish expected behavior for the supplied cases. Production accuracy, time saved and financial impact remain unmeasured.
+The simpler rule would repair two recent handoffs and one conflict. It would also clear a newer-version conflict and a late retry that both deserve investigation. These are [designed regression scenarios](evaluation/README.md). Production accuracy, time saved and financial impact remain unmeasured.
 
 ## What a live pilot would need
 

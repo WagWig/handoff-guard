@@ -15,7 +15,9 @@ The shared question is **should we propose a repair?** Counting four-way matches
 | Stage labels alone | 7 | 3 | 0 |
 | SQL with version and grace checks | 4 | 0 | 0 |
 
-An incorrect repair proposal is any recommendation to repair when the reference calls for a different action. The baseline would intervene in two recent handoffs and one same-version conflict. It would also clear a newer-version conflict. The counts describe recommendations before human approval.
+An incorrect repair proposal is any recommendation to repair when the reference calls for a different action. The baseline would intervene in two recent handoffs and one same-version conflict. It would also clear a newer-version conflict and a late retry. The counts describe recommendations before human approval.
+
+**Reference change for HG-009.** The original label assumed the destination ignored stale retries. We changed it from clear to review because a delivery log cannot establish that guarantee. The raw events stay fixed. Both labels withhold repair, so this changes the routing expectation only.
 
 ## How to test human impact
 

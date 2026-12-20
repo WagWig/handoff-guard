@@ -23,7 +23,29 @@ class EngineTests(unittest.TestCase):
         late = self.by_id()["HG-009"]
         self.assertEqual(late["events"][-1]["version"], 4)
         self.assertEqual(late["marketing_version"], 5)
-        self.assertEqual(late["decision"], "clear")
+        self.assertEqual(late["decision"], "review")
+        self.assertTrue(late["read_marketing"])
+        self.assertFalse(late["repairable"])
+
+    def test_late_arrival_is_scoped_to_a_destination_and_uses_sequence_for_ties(self):
+        with self.db:
+            self.db.execute(
+                """INSERT INTO deliveries (deal_id, target, at, version, stage, detail)
+                   VALUES ('HG-010', 'ChurnZero', ?, 1, 'pending', 'Retry')""",
+                (self.engine.now,))
+        case = self.by_id()["HG-010"]
+        self.assertEqual(case["decision"], "review")
+        self.assertTrue(case["read_success"])
+        self.assertFalse(case["read_marketing"])
+        self.assertEqual(case["success_version"], 2)
+        with self.assertRaises(ValueError):
+            self.engine.review("HG-010", 2)
+        with self.db:
+            self.db.execute(
+                """INSERT INTO deliveries (deal_id, target, at, version, stage, detail)
+                   VALUES ('HG-010', 'ChurnZero', ?, 2, 'active', 'Fresh delivery')""",
+                (self.engine.now,))
+        self.assertEqual(self.by_id()["HG-010"]["decision"], "clear")
 
     def test_time_cutoff_and_grace_boundary(self):
         self.engine.now = "2026-06-12T10:29:59Z"

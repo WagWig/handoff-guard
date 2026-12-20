@@ -48,8 +48,11 @@ function destinations(c) {
 }
 
 function advice(c) {
+  if (c.read_marketing || c.read_success) {
+    return "These cards show the highest versions received. Read the stored record before acting. Replay is blocked.";
+  }
   if (c.decision === "review") return "Ask the account owner to verify the conflicting records. Replay is blocked.";
-  if (c.decision === "clear") return "The customer is out of prospect outreach and onboarding is active. No action needed.";
+  if (c.decision === "clear") return "No repair indicated by delivery history. Campaign membership is outside this check.";
   if (c.decision === "wait") {
     const until = new Date(Date.parse(c.updated) + 15 * 60000).toISOString();
     return `Allow delivery to finish. Check again at ${clock(until)} UTC before intervening.`;

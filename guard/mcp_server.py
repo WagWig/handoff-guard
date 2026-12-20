@@ -51,7 +51,9 @@ def build_server() -> MCPServer:
             "name": row["name"],
             "decision": row["decision"],
             "reason": row["reason"],
-            "next_step": NEXT_STEP[row["decision"]],
+            "next_step": ("Check the saved destination record after the late event."
+                          if row["read_marketing"] or row["read_success"]
+                          else NEXT_STEP[row["decision"]]),
             "systems": {
                 "Salesforce": {"stage": "closed won", "version": row["version"]},
                 "HubSpot": {"stage": row["marketing"], "version": row["marketing_version"]},

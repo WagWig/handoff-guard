@@ -32,8 +32,8 @@
     "why": "ChurnZero is still pending, but the source update is less than 15 minutes old."
   },
   "HG-009": {
-    "expected": "clear",
-    "why": "The current HubSpot record is correct. An older event arriving later must not reverse that update."
+    "expected": "review",
+    "why": "A v4 retry arrived after customer v5. Delivery logs alone cannot tell us what the CRM actually saved."
   },
   "HG-010": {
     "expected": "clear",
