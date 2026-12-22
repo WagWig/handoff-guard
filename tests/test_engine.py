@@ -69,6 +69,24 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(case["marketing"], "customer")
         self.assertEqual(case["decision"], "review")
         self.assertFalse(case["repairable"])
+        self.assertIn("conflicting states", case["reason"])
+
+    def test_absent_deliveries_do_not_prove_absent_contacts(self):
+        cases = self.by_id()
+        self.assertIn("No HubSpot delivery", cases["HG-004"]["reason"])
+        self.assertIn("No ChurnZero delivery", cases["HG-002"]["reason"])
+
+    def test_unexpected_sale_stage_is_distinct_from_two_incompatible_deliveries(self):
+        with self.db:
+            self.db.execute("DELETE FROM deliveries WHERE deal_id='HG-005' AND stage='customer'")
+            self.db.execute("UPDATE deliveries SET stage='pending' WHERE deal_id='HG-011' AND target='ChurnZero'")
+        cases = self.by_id()
+        for key, message in (("HG-005", "prospect"), ("HG-011", "pending")):
+            with self.subTest(case=key):
+                self.assertIn(message, cases[key]["reason"])
+                self.assertNotIn("conflicting states", cases[key]["reason"])
+                self.assertEqual(cases[key]["decision"], "review")
+                self.assertFalse(cases[key]["repairable"])
 
     def test_only_stale_or_missing_destinations_are_replayed(self):
         for case_id, targets in (

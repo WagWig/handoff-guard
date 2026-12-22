@@ -26,7 +26,7 @@ checks AS (
                WHEN r.disputed THEN 'conflict'
                WHEN r.last_arrival < r.version THEN 'late'
                WHEN r.version < d.version THEN 'stale'
-               WHEN r.stage <> t.expected THEN 'conflict'
+               WHEN r.stage <> t.expected THEN 'unexpected'
                ELSE 'current'
            END AS flag
     FROM deals AS d
@@ -47,8 +47,8 @@ paired AS (
 classified AS (
     SELECT *,
            CASE
-               WHEN hs IN ('ahead', 'conflict', 'late')
-                 OR cz IN ('ahead', 'conflict', 'late') THEN 'review'
+               WHEN hs IN ('ahead', 'conflict', 'unexpected', 'late')
+                 OR cz IN ('ahead', 'conflict', 'unexpected', 'late') THEN 'review'
                WHEN hs = 'current' AND cz = 'current' THEN 'clear'
                WHEN age_seconds < 900 THEN 'wait'
                ELSE 'repair'
@@ -63,16 +63,18 @@ SELECT id, name, owner, region, amount, version, updated,
            WHEN cz = 'ahead' THEN 'ChurnZero has a newer version than Salesforce.'
            WHEN hs = 'conflict' THEN 'HubSpot shows conflicting states for the same version.'
            WHEN cz = 'conflict' THEN 'ChurnZero shows conflicting states for the same version.'
+           WHEN hs = 'unexpected' THEN 'The HubSpot delivery says prospect at the sale version. Expected customer.'
+           WHEN cz = 'unexpected' THEN 'The ChurnZero delivery says pending at the sale version. Expected active.'
            WHEN hs = 'late' AND cz = 'late' THEN 'Both systems received older versions last.'
            WHEN hs = 'late' THEN 'HubSpot received an older version last.'
            WHEN cz = 'late' THEN 'ChurnZero received an older version last.'
            WHEN decision = 'clear' THEN 'Both delivery histories match the closed sale.'
            WHEN decision = 'wait' THEN 'The sale is within the 15-minute sync window.'
-           WHEN hs <> 'current' AND cz <> 'current' THEN 'Both systems need the latest sale update.'
-           WHEN hs = 'missing' THEN 'HubSpot has no matching record.'
-           WHEN cz = 'missing' THEN 'ChurnZero has no matching record.'
-           WHEN hs = 'stale' THEN 'HubSpot still has an older version of this sale.'
-           ELSE 'ChurnZero still has an older version of this sale.'
+           WHEN hs <> 'current' AND cz <> 'current' THEN 'Neither delivery history shows the current sale version.'
+           WHEN hs = 'missing' THEN 'No HubSpot delivery was recorded by the cutoff.'
+           WHEN cz = 'missing' THEN 'No ChurnZero delivery was recorded by the cutoff.'
+           WHEN hs = 'stale' THEN 'The highest HubSpot delivery version trails the sale.'
+           ELSE 'The highest ChurnZero delivery version trails the sale.'
        END AS reason
 FROM classified
 ORDER BY id;
