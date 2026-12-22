@@ -27,6 +27,10 @@ def instant(value):
     return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
 
 
+def _clock(when):
+    return when.strftime("%H:%M:%S UTC" if when.second else "%H:%M UTC")
+
+
 class Evidence:
     """Keep data seen by the model separate from routing and free-form notes."""
 
@@ -174,51 +178,81 @@ class Evidence:
         def cite(source, text):
             items.append({"ref": f"E{len(items) + 1}", "source": source, "text": text})
 
-        cite("Salesforce", f"Closed won at {self.sold[11:16]} UTC, version {self.version}.")
+        cite("Salesforce", f"Closed won at {_clock(instant(self.sold))}, version {self.version}.")
         for target, header in self.headers.items():
             if target not in self.reads:
-                cite(target, f"Latest by version: {header['stage']} v{header['version']}.")
+                cite(target, f"Overview shows {header['stage']} v{header['version']}.")
             elif not self.reads[target]:
-                cite(target, f"No delivery recorded by {self.cutoff[11:16]} UTC.")
+                cite(target, f"No delivery recorded by {_clock(instant(self.cutoff))}.")
             else:
                 for (at, v), (_, stage) in zip(self.timeline[target], self.reads[target]):
-                    cite(target, f"{at[11:16]} UTC · {stage} v{v}")
+                    cite(target, f"{_clock(instant(at))} · {stage} v{v}")
         if self.crm:
             cite("Tryton", "Recorded sale: " + " → ".join(self.crm) + ".")
         return items
 
+    def _destination_detail(self, target, finding):
+        header = self.headers[target]
+        version, stage = header["version"], header["stage"]
+        if finding == "missing":
+            return f"No {target} delivery was recorded by {_clock(instant(self.cutoff))}."
+        if target not in self.reads:
+            return (f"The overview shows {target} at {stage} v{version}. "
+                    "The delivery stream was not inspected.")
+
+        last = header["arrival_versions"][-1]
+        if finding == "late_retry":
+            return f"{target} received v{version} before v{last}, its last recorded delivery."
+        if finding == "status_conflict":
+            states = sorted({s for v, s in self.reads[target] if v == version})
+            if len(states) > 1:
+                detail = f"{target} deliveries show both {' and '.join(states)} at v{version}."
+            else:
+                detail = (f"{target} deliveries at sale v{version} show {stage}. "
+                          f"The expected status is {TARGETS[target][0]}.")
+        elif finding == "version_ahead":
+            detail = f"{target} reached v{version}, ahead of sale v{self.version}."
+        elif finding == "stale":
+            detail = f"The highest {target} delivery was {stage} v{version}, behind sale v{self.version}."
+        else:
+            detail = f"The {target} delivery matches the sale ({stage} v{version})."
+        if last < version:
+            detail += f" The last arrival was v{last}."
+        return detail
+
+    def destination_checks(self):
+        """Report each system independently, even when only one diagnosis was requested."""
+        require(self.ready)
+        facts = self.facts()
+        checks = []
+        for target in TARGETS:
+            finding = self._issue(target)
+            checks.append({
+                "target": target,
+                "finding": finding,
+                "detail": self._destination_detail(target, finding),
+                "refs": [f["ref"] for f in facts if f["source"] in ("Salesforce", target)],
+            })
+        return checks
+
     def describe(self, finding):
         """Render only validated field values. Never display arbitrary generated claims."""
         require(self.supports(finding))
-        targets = [t for t in TARGETS if self._issue(t) == finding]
-        names = " and ".join(targets)
-        first = targets[0]
-        versions = self.headers[first]["arrival_versions"]
-        if finding == "late_retry":
-            summary = (f"{first} received v{max(versions)} before v{versions[-1]}. "
-                       "The event log cannot tell us which update the destination kept.")
-        elif finding == "status_conflict":
-            summary = f"{names} reports conflicting states for the same version. A replay could hide the conflict."
-        elif finding == "version_ahead":
-            summary = (f"{first} reached v{max(versions)} while the sale is at v{self.version}. "
-                       "Replaying the sale could overwrite a newer update.")
-        elif finding == "missing":
-            summary = f"There is no delivery for {names} in the observed window."
-        elif finding == "stale":
-            summary = f"The highest recorded version for {names} is below sale v{self.version}."
-        else:
-            summary = f"Both destinations have the expected status at v{self.version}."
+        checks = self.destination_checks()
+        affected = [c for c in checks if c["finding"] != "consistent"]
+        names = " and ".join(c["target"] for c in affected)
+        summary = " ".join(c["detail"] for c in affected or checks)
         if self.crm:
             summary += f" The final recorded Tryton sales stage was {self.crm[-1]}."
         due = instant(self.sold) + timedelta(minutes=15)
         next_step = {
-            "wait": f"Recheck at {due:%H:%M} UTC when the 15-minute window ends.",
+            "wait": f"Recheck {names} at {_clock(due)} when the 15-minute window ends.",
             "clear": "No replay indicated by the delivery histories.",
-            "repair": "Ask a human to preview the affected destinations before approving a replay.",
-            "review": f"Verify the saved record in {names} with the owner. Keep replay blocked.",
+            "repair": f"Ask a human to preview the update to {names} before approving a replay.",
+            "review": f"Verify the saved state in {names} with the owner. Keep replay blocked.",
         }[self.route]
         limits = ["Delivery records alone cannot confirm a saved CRM field or campaign membership."]
         if self.crm:
             limits.append("The Tryton recording covers the sale only. No live HubSpot contact was read.")
-        return {"finding": finding, "title": ISSUES[finding], "summary": summary,
+        return {"finding": finding, "title": ISSUES[finding], "summary": summary, "destinations": checks,
                 "next_step": next_step, "limitations": limits, "evidence": self.facts()}

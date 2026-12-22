@@ -44,6 +44,87 @@ class EvidenceTests(unittest.TestCase):
             (key, target, self.engine.now))
         return dict(common, target=target, deliveries=[dict(r) for r in rows])
 
+    def with_deliveries(self, key, *rows):
+        """Append events to this test's private snapshot, then read it in reverse tool order."""
+        self.engine.db.executemany(
+            """INSERT INTO deliveries (deal_id, target, at, version, stage, detail)
+               VALUES (?, ?, ?, ?, ?, 'Untrusted event note')""",
+            [(key, target, f"2026-06-12T{at}Z", version, stage)
+             for target, at, version, stage in rows])
+        self.cases = {row["id"]: row for row in self.engine.cases()}
+        ev = Evidence(key, self.detail(key))
+        for target in ("ChurnZero", "HubSpot"):
+            ev.observe(target, self.observation(key, target))
+        return ev
+
+    def test_model_choice_does_not_hide_a_second_problem(self):
+        ev = self.with_deliveries("HG-009", ("ChurnZero", "10:29:55", 5, "pending"))
+        with self.assertRaises(EvidenceError):
+            ev.destination_checks()  # Tryton is required for this case.
+        ev.observe("Tryton", self.observation("HG-009", "Tryton"))
+        report = ev.describe("late_retry")
+        self.assertEqual(report["finding"], "late_retry")
+        checks = report["destinations"]
+        self.assertEqual([(c["target"], c["finding"]) for c in checks],
+                         [("HubSpot", "late_retry"), ("ChurnZero", "status_conflict")])
+        self.assertEqual(checks[0]["refs"], ["E1", "E2", "E3"])
+        self.assertEqual(checks[1]["refs"], ["E1", "E4", "E5"])
+        self.assertIn("10:29:55 UTC", report["evidence"][4]["text"])
+        self.assertIn("v5 before v4", checks[0]["detail"])
+        self.assertIn("active and pending at v5", checks[1]["detail"])
+        self.assertNotIn("Untrusted event note", str(report))
+        for check in checks:
+            self.assertIn(check["detail"], report["summary"])
+            self.assertIn(check["target"], report["next_step"])
+        self.assertIn("blocked", report["next_step"])
+        alternative = ev.describe("status_conflict")
+        self.assertEqual(alternative["destinations"], checks)
+        self.assertEqual(alternative["summary"], report["summary"])
+        with self.assertRaises(EvidenceError):
+            ev.describe("abstain")
+
+    def test_both_versions_are_reported_even_with_the_same_finding(self):
+        ev = self.with_deliveries("HG-006", ("HubSpot", "10:25:00", 12, "customer"),
+                                 ("HubSpot", "10:25:00", 9, "customer"))
+        report = ev.describe("version_ahead")
+        self.assertEqual([c["finding"] for c in report["destinations"]], ["version_ahead"] * 2)
+        self.assertIn("HubSpot reached v12", report["summary"])
+        self.assertIn("last arrival was v9", report["summary"])
+        self.assertIn("ChurnZero reached v10", report["summary"])
+        self.assertIn("HubSpot and ChurnZero", report["next_step"])
+
+    def test_matching_retries_can_disagree_with_the_expected_sale_status(self):
+        ev = self.with_deliveries("HG-004", ("HubSpot", "10:18:00", 6, "prospect"),
+                                 ("HubSpot", "10:19:00", 6, "prospect"))
+        report = ev.describe("status_conflict")
+        self.assertIn("prospect", report["summary"])
+        self.assertIn("expected status is customer", report["summary"])
+        self.assertNotIn("both", report["summary"])
+        self.assertNotIn("ChurnZero", report["next_step"])
+
+    def test_missing_and_stale_share_a_precise_recheck_time(self):
+        self.engine.db.execute("UPDATE deals SET updated = '2026-06-12T10:15:01Z' WHERE id = 'HG-008'")
+        self.engine.db.execute("DELETE FROM deliveries WHERE deal_id = 'HG-008' AND target = 'HubSpot'")
+        ev = self.with_deliveries("HG-008")
+        report = ev.describe("missing")
+        self.assertEqual([c["finding"] for c in report["destinations"]], ["missing", "stale"])
+        self.assertIn("10:15:01 UTC", report["evidence"][0]["text"])
+        self.assertIn("HubSpot and ChurnZero at 10:30:01 UTC", report["next_step"])
+        self.assertIn("v6", report["summary"])
+        self.assertIn("v7", report["summary"])
+
+    def test_untouched_clean_destination_is_attributed_to_the_overview(self):
+        ev = Evidence("HG-001", self.detail("HG-001"))
+        ev.observe("HubSpot", self.observation("HG-001", "HubSpot"))
+        report = ev.describe("stale")
+        clean = report["destinations"][1]
+        self.assertEqual(clean["finding"], "consistent")
+        self.assertEqual(clean["refs"], ["E1", "E4"])
+        self.assertIn("overview", clean["detail"])
+        self.assertIn("not inspected", clean["detail"])
+        self.assertIn("HubSpot", report["next_step"])
+        self.assertNotIn("ChurnZero", report["next_step"])
+
     def test_only_the_supported_finding_can_be_published(self):
         for key, expected in EXPECTED.items():
             with self.subTest(case=key):
