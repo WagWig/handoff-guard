@@ -520,10 +520,12 @@ function crmCheck() {
     lead: ["Create lead", "A lead exists. The sales team has yet to qualify it."],
     opportunity: ["Qualify opportunity", "The team qualified the lead. No sale has been confirmed."],
     converted: ["Issue quote", "Conversion created a sales record. The order is still a quote."],
-    won: ["Confirm sale", "The stored opportunity now supports the closed sale in the source history."]
+    won: ["Confirm sale", "The stored opportunity now supports the closed sale in the source history."],
+    lost: ["Opportunity lost", "Tryton marks this opportunity as lost."],
+    cancelled: ["Opportunity cancelled", "Tryton marks this opportunity as cancelled."]
   };
   const steps = reads.map((r, i) => `<button class="crmStep" data-step="${i}" aria-pressed="false">
-    <span class="initials">0${i + 1}</span><span>${actions[r.observed][0]}</span>
+    <span class="initials">${String(i + 1).padStart(2, "0")}</span><span>${actions[r.observed][0]}</span>
     <span class="tag ${r.result === "match" ? "clear" : "repair"}">${stage(r.result)}</span></button>`).join("");
   $("crm").innerHTML = `<article class="panel crmPanel">
     <div class="row top">
@@ -537,10 +539,8 @@ function crmCheck() {
       </div>
       <div class="crmResult" id="crmResult" aria-live="polite"></div>
     </div>
-    <div class="action review"><div><h3>Marketing still needs verification</h3>
-      <p>The sale is confirmed in Tryton. An older prospect update arrived last in the HubSpot log.
-      Check the contact before clearing the handoff.</p></div>${tag("review")}</div>
-    <div class="row"><small>${fresh ? "Queried at startup" : "Recorded run"} · Four local reads via Proteus · No external writes</small>
+    <div class="action review"><div id="crmFollowUp"></div>${tag("review")}</div>
+    <div class="row"><small>${fresh ? "Queried at startup" : "Recorded run"} · ${reads.length} local ${reads.length === 1 ? "read" : "reads"} via Proteus · No external writes</small>
       <button class="link" id="rawCRM">View evidence</button></div>
   </article>`;
   function inspect(step) {
@@ -552,6 +552,13 @@ function crmCheck() {
         <div><small>Read from CRM</small><strong>${stage(r.observed)}</strong></div>
       </div>
       <p>${actions[r.observed][1]}</p>`;
+    if (step < reads.length - 1) {
+      $("crmFollowUp").innerHTML = "<h3>Historical observation</h3><p>Check the final read to see how the opportunity ended. Replay remains blocked.</p>";
+    } else if (r.observed === "won") {
+      $("crmFollowUp").innerHTML = "<h3>Marketing still needs verification</h3><p>The final Tryton read confirms the sale. An older prospect update arrived last in the HubSpot log. Verify the saved contact before clearing this handoff.</p>";
+    } else {
+      $("crmFollowUp").innerHTML = `<h3>Sales needs verification</h3><p>The last Tryton stage was ${escape(r.observed)}. Reconcile this with Salesforce before reviewing the HubSpot contact. Keep replay blocked.</p>`;
+    }
   }
   $("steps").onclick = e => {
     const button = e.target.closest("[data-step]");
@@ -566,7 +573,7 @@ function crmCheck() {
     unfilter(id);
     $("case").focus();
   };
-  inspect(2);
+  inspect(reads.length - 1);
 }
 
 function showTab(name) {
@@ -575,8 +582,8 @@ function showTab(name) {
     evaluation: [data.agentEvaluation ? "Evaluation" : "Policy evaluation",
       "Approvals and custom queues do not change these frozen results.", "evalTab"],
     crm: ["CRM verification", data.crm?.fresh
-      ? "Fresh Tryton run at startup. Follow the stored opportunity from lead to confirmed sale."
-      : "Recorded Tryton run. Compare the same closed sale with four stored CRM states.", "crmTab"]
+      ? "Fresh local Tryton run at startup. Compare the latest opportunity stage with the Salesforce sale."
+      : "Recorded local Tryton run. Compare each opportunity stage with the Salesforce sale.", "crmTab"]
   };
   for (const [key, [, , button]] of Object.entries(tabs)) {
     $(key).hidden = key !== name;

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .engine import NOW, Engine
 from .evidence import Evidence, TARGETS, require
-from .verification import CASE_ID, STAGES
+from .verification import CASE_ID, tryton_history
 
 
 RECORDING = Path(__file__).resolve().parents[1] / "docs" / "tryton-run.json"
@@ -22,15 +22,8 @@ NEXT_STEP = {
 def _recorded_reads():
     """Expose only the stored opportunity state, never a verdict or customer data."""
     try:
-        records = json.loads(RECORDING.read_text(encoding="utf-8"))
+        records = tryton_history(json.loads(RECORDING.read_text(encoding="utf-8")))
     except (OSError, ValueError):
-        return []
-    if not isinstance(records, list) or not all(
-        isinstance(r, dict) and r.get("case_id") == CASE_ID and r.get("source") == "Tryton"
-        and r.get("field") == "sale.opportunity.state"
-        and isinstance(r.get("observed"), str) and r["observed"] in STAGES["Tryton"]
-        for r in records
-    ):
         return []
     return [{"field": r["field"], "observed": r["observed"]} for r in records]
 

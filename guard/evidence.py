@@ -2,12 +2,14 @@
 
 from datetime import datetime, timedelta
 
+from .verification import STAGES
+
 
 TARGETS = {"HubSpot": ("customer", "prospect"), "ChurnZero": ("active", "pending")}
 ISSUES = {
     "late_retry": "A lower version arrived after a higher one",
     "version_ahead": "A destination version exceeds the sale version",
-    "status_conflict": "Incompatible states at the same version",
+    "status_conflict": "A status conflicts with the sale or another delivery",
     "missing": "No delivery recorded for a destination",
     "stale": "A destination is behind the sale version",
     "consistent": "Both histories match the sale",
@@ -82,8 +84,8 @@ class Evidence:
             require(self.crm_available and result["source"] == target and result["kind"] == "recording")
             rows = result["reads"]
             require(0 < len(rows) <= 20)
-            require(all(r["field"] == "sale.opportunity.state" and r["observed"] in
-                        ("lead", "opportunity", "converted", "won", "lost", "cancelled")
+            require(all(r["field"] == "sale.opportunity.state" and isinstance(r["observed"], str)
+                        and r["observed"] in STAGES["Tryton"]
                         for r in rows))
             self.crm = [r["observed"] for r in rows]
             return f"Recorded opportunity stages: {' → '.join(self.crm)}."
@@ -163,6 +165,10 @@ class Evidence:
     def supports(self, finding):
         if not self.ready or finding not in ISSUES:
             return False
+        # All six findings assume a closed sale. If the independent read
+        # contradicts that premise, leave the investigation to a reviewer.
+        if self.crm and self.crm[-1] != "won":
+            return False
         issues = {self._issue(target) for target in TARGETS}
         hazards = issues & {"late_retry", "version_ahead", "status_conflict"}
         if hazards:
@@ -188,7 +194,10 @@ class Evidence:
                 for (at, v), (_, stage) in zip(self.timeline[target], self.reads[target]):
                     cite(target, f"{_clock(instant(at))} · {stage} v{v}")
         if self.crm:
-            cite("Tryton", "Recorded sale: " + " → ".join(self.crm) + ".")
+            text = "Recorded opportunity: " + " → ".join(self.crm) + "."
+            if self.crm[-1] != "won":
+                text += " Confirm the sale with the owner before any replay."
+            cite("Tryton", text)
         return items
 
     def _destination_detail(self, target, finding):

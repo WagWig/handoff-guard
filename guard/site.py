@@ -14,15 +14,21 @@ from .engine import Engine, RECONCILE
 from .evidence import require
 from .evaluation import benchmark
 from .records import read_snapshot, replay_reads
+from .verification import CASE_ID, tryton_history
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 
 
-def recorded_reports():
+def recorded_reports(crm_history):
     """Keep the original model choices and rebuild the evidence display offline."""
     reports = load(ROOT / "docs" / "agent-runs.json")
     records = read_snapshot()
+    # A saved investigation only applies to the opportunity it inspected.
+    stages = [row["observed"] for row in crm_history]
+    if (not stages or stages[-1] != "won"
+            or stages != [row["observed"] for row in records[2][CASE_ID]]):
+        reports.pop(CASE_ID, None)
     for key, report in reports.items():
         if report["status"] != "verified":
             continue
@@ -47,15 +53,15 @@ def snapshot(data=None, *, live=False, crm_reads=None, agent=False):
             "sql": RECONCILE,
         }
         if data is None:
+            if live and agent and crm_reads is not None:
+                raise ValueError("The local MCP server reads only the recorded Tryton scenario.")
+            history = tryton_history(crm_reads if crm_reads is not None else load(ROOT / "docs" / "tryton-run.json"))
             payload["agent"] = {
                 "enabled": bool(live and agent),
-                "reports": {} if live and agent else recorded_reports(),
+                "reports": {} if live and agent else recorded_reports(history),
             }
-            payload["crm"] = {
-                "fresh": crm_reads is not None,
-                "reads": crm_reads if crm_reads is not None else json.loads(
-                    (ROOT / "docs" / "tryton-run.json").read_text(encoding="utf-8")),
-            }
+            if history:
+                payload["crm"] = {"fresh": crm_reads is not None, "reads": history}
         if not live:
             payload["repairs"] = {c["id"]: engine.review(c["id"], c["version"])
                                   for c in before if c["repairable"]}
