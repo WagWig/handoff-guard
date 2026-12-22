@@ -354,12 +354,15 @@ function agentHoldout({metrics: m, results}) {
             <tr><th scope="row">Qwen2.5 1.5B</th><td>${m.first_correct} / ${m.total}</td>
               <td><strong>${m.correct} / ${m.total}</strong></td><td>${m.agent_calls}</td>
               <td>${time(m.median_ms)}</td></tr>
-            <tr><th scope="row">Rules only</th><td>No model</td>
+            <tr><th scope="row">Rules · both streams</th><td>No model</td>
               <td><strong>${m.rules_correct} / ${m.total}</strong></td><td>${m.rules_calls}</td>
               <td>${time(m.rules_median_ms)}</td></tr>
+            <tr><th scope="row">Rules · required reads</th><td>No model</td>
+              <td><strong>${m.minimal_correct} / ${m.total}</strong></td><td>${m.minimal_calls}</td>
+              <td>Not timed</td></tr>
           </tbody>
         </table>
-        <p>Rules check both destinations and apply the same validator without a model. Times exclude startup.</p>
+        <p>The last row is a follow-up on the same cases. It reads only the streams required by the validator. Times exclude startup.</p>
       </div>
       <div class="holdoutOutcomes">
         <h3>Agent findings after validation</h3>
