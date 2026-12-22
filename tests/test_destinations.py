@@ -1,8 +1,13 @@
+from importlib.util import find_spec
 import unittest
+from unittest.mock import AsyncMock
 
 from evaluation.destinations import measure, reconstruct
 from evaluation.holdout.inputs import ROOT, load
+from evaluation.holdout.run import holdout_client
 from evaluation.holdout.score import RECORDING, score
+from guard.agent import investigate
+from guard.evidence import TARGETS
 
 
 class CoverageTests(unittest.TestCase):
@@ -70,3 +75,27 @@ class CoverageTests(unittest.TestCase):
         self.rows[-1]["reads"] = ["explain_handoff", "HubSpot"]
         with self.assertRaises(ValueError):
             reconstruct(self.rows)
+
+
+@unittest.skipUnless(find_spec("mcp"), "Install requirements-mcp.txt for stdio replay")
+class ReplayParityTests(unittest.IsolatedAsyncioTestCase):
+    async def test_browser_checks_agree_with_real_mcp_reads_for_every_recorded_choice(self):
+        rows = score(load(RECORDING))["results"]
+        offline = reconstruct(rows)
+        async with holdout_client() as session:
+            for row in rows:
+                key = row["id"]
+                with self.subTest(case=key):
+                    # Replay the model's saved choices only. The MCP transport, SQLite
+                    # query, evidence checks, retry loop and report renderer are real.
+                    plan = ["inspect_delivery:" + t for t in row["reads"][1:]]
+                    if len(plan) < len(TARGETS):
+                        plan.append("finish")
+                    model = AsyncMock()
+                    model.choose.side_effect = plan + row["choices"]
+                    live = await investigate(session, model, key)
+                    self.assertEqual(model.choose.await_count, len(plan) + len(row["choices"]))
+                    self.assertEqual(len(live["calls"]), row["calls"])
+                    self.assertEqual(live["finding"], row["finding"])
+                    for field in ("route", "destinations", "next_step"):
+                        self.assertEqual(live[field], offline[key][field])
