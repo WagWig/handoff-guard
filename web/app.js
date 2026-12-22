@@ -180,6 +180,11 @@ function canInvestigate(c) {
   return c && (runAgent || data.agent?.reports?.[c.id]) && !c.events.some(e => e.source === "Guard");
 }
 
+const findingNames = {
+  version_ahead: "Ahead of sale", status_conflict: "Status conflict", late_retry: "Older version last",
+  stale: "Behind sale", missing: "No delivery", consistent: "Matches sale"
+};
+
 function reportBody(c, report) {
   const {id, as_of, status, route, title, summary, next_step, evidence, calls, limitations} = report;
   if (id !== c.id || as_of !== data.now || !["verified", "abstained"].includes(status) ||
@@ -187,6 +192,11 @@ function reportBody(c, report) {
     throw new Error("This result does not match the selected handoff. Refresh the queue and try again.");
   }
   const verified = status === "verified";
+  const saleCheck = verified && evidence.find(f => f.source === "Tryton");
+  const checks = verified && report.destinations?.map(d => `<div class="targetCheck">
+    <strong>${escape(d.target)} · ${escape(findingNames[d.finding])}</strong>
+    <p>${escape(d.detail)}</p><small>Evidence · ${d.refs.map(escape).join(", ")}</small>
+  </div>`).join("");
   const facts = evidence.map(fact => `<li><span class="factRef">${escape(fact.ref)}</span>
     <strong>${escape(fact.source)}</strong><span>${escape(fact.text)}</span></li>`).join("");
   const trace = calls.map(call => `<li><code>${escape(call.tool)}</code> ${escape(call.target || "")}
@@ -200,15 +210,17 @@ function reportBody(c, report) {
     <div class="finding ${verified ? "clear" : "repair"}">
       <div class="row"><strong role="status">${verified ? "Evidence checked" : "Agent abstained"}</strong>
         <span>SQL route · ${labels[c.decision]}</span></div>
-      <h3>${escape(title)}</h3><p>${escape(summary)}</p>
+      <h3>${escape(title)}</h3>${checks ? "" : `<p>${escape(summary)}</p>`}
     </div>
+    ${checks ? `<h3>Destination checks · Rules</h3><div class="targetGrid">${checks}</div>` : ""}
+    ${checks && saleCheck ? `<p><strong>Tryton</strong> · ${escape(saleCheck.text)}</p>` : ""}
     <h3>Next step</h3><p>${escape(next_step)}</p>
     ${limitations.length ? `<h3>What remains uncertain</h3><ul>${limitations.map(l => `<li>${escape(l)}</li>`).join("")}</ul>` : ""}
     ${facts ? `<h3>Evidence</h3><ol class="facts">${facts}</ol>` : ""}
     <details class="callLog"><summary>MCP calls (${calls.length}) · Read-only</summary>
       ${trace ? `<ol>${trace}</ol>` : "<p>No tool results available.</p>"}
     </details>
-    <small>${verified ? "The model chose the evidence checks and diagnosis. The report uses verified fields." : "No diagnosis passed validation."}
+    <small>${verified ? "The model chose one diagnosis. Rules checked each destination separately." : "No diagnosis passed validation."}
       SQL controls the action. The agent cannot approve repairs.</small>`;
 }
 
@@ -322,6 +334,7 @@ function holdoutCase(r) {
         <small>Expected ${labels[r.route]}</small></dd></div>
     </dl>
     <p>${escape(r.why)}</p>
+    ${data.destinationAudit.reports[r.id] ? `<button class="link" data-drill="${escape(r.id)}">Review both destinations</button>` : ""}
     ${r.reads?.length ? `<small>Agent reads · ${r.reads.map(escape).join(" → ")}</small>` : ""}
   </li>`;
 }
@@ -370,6 +383,105 @@ function agentHoldout({metrics: m, results}) {
   </article>`;
 }
 
+function coveragePanel({metrics: m}) {
+  return `<article class="panel coverage">
+    <div>
+      <div class="identity"><h2>Can one finding explain the sale?</h2><span class="tag review">Retrospective</span></div>
+      <p>${m.both_affected} of ${m.cases} sales had issues in both systems. In ${m.distinct_issues}, the issues were different.</p>
+      <div class="coverageBars">
+        ${[["Model · one label", m.agent_label_hits], ["Rules · one label", m.rules_label_hits],
+           ["Rules · per destination", m.check_hits]].map(([name, hits]) =>
+          `<div><span>${name}</span><progress max="${m.affected}" value="${hits}" aria-label="${name}"></progress>
+          <b>${hits} / ${m.affected}</b></div>`).join("")}
+      </div>
+      <small>Each bar counts affected destinations. A single label gets credit everywhere it fits, even if it does not name the system.</small>
+    </div>
+    <div class="exercise">
+      <small>REVIEW DRILL &nbsp; / &nbsp; HG-136</small>
+      <h3>Two records, one sale</h3>
+      <p>Read the deliveries in order. Decide what happened in each system before revealing the checks.</p>
+      <button class="btn" data-drill="HG-136">Try the case ${icon("arrow", 15)}</button>
+    </div>
+  </article>
+  <section class="panel drill" id="drill" aria-label="Destination review" hidden></section>`;
+}
+
+function reviewDrill(id) {
+  const area = $("drill");
+  const reports = data.destinationAudit.reports;
+  const ids = Object.keys(reports).filter(key => reports[key]);
+  const record = reports[id];
+  if (!record) return;
+  const source = data.agentEvaluation.results.find(row => row.id === id);
+  const options = Object.entries(findingNames).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  function destination(target, expected) {
+    const deliveries = record.events[target].map(e => `<li>
+      <time>${escape(e.at.slice(11,19))}</time><b>v${escape(e.version)}</b><span>${escape(e.stage)}</span>
+    </li>`).join("");
+    return `<div class="targetCheck">
+      <h3>${target}</h3><small>Expected · ${expected} v${record.sale}</small>
+      <ol>${deliveries || "<li>No delivery by cutoff</li>"}</ol>
+      <label>Your finding for ${target}<select required name="${target}">
+        <option value="">Choose a finding…</option>${options}</select></label>
+      <div class="answer" hidden></div>
+    </div>`;
+  }
+  area.innerHTML = `<div class="row">
+      <h2 tabindex="-1" id="drillTitle">Review ${escape(id)}</h2>
+      <select aria-label="Practice case" id="selectDrill">${ids.map(key =>
+        `<option${key === id ? " selected" : ""}>${escape(key)}</option>`).join("")}</select>
+      <button class="link" id="exitDrill">Close drill</button>
+    </div>
+    <p>Salesforce · Closed won <b>v${record.sale}</b> at ${escape(record.sold.slice(11,19))} UTC.
+      Deliveries through ${escape(data.now.slice(11,19))} UTC appear in arrival order.</p>
+    <details><summary>How to classify a destination</summary>
+      <p>No delivery means the record is missing. Otherwise, use the highest version. First check if it exceeds the sale,
+      then whether its statuses disagree, then whether an older version arrived last. If none apply, check for a version
+      behind the sale, then for an unexpected status at the sale version. A matching delivery passes.</p>
+    </details>
+    <form id="reviewForm">
+      <div class="targetGrid">${destination("HubSpot","customer")}${destination("ChurnZero","active")}</div>
+      <div id="drillActions" class="identity"><button class="btn primary">Check my review</button>
+        <button type="button" class="link" id="revealDrill">Reveal without scoring</button></div>
+    </form>
+    <div id="drillResult" tabindex="-1" hidden></div>`;
+  area.hidden = false;
+  $("selectDrill").onchange = e => reviewDrill(e.target.value);
+  $("exitDrill").onclick = () => {
+    area.hidden = true;
+    $("evaluation").querySelector(".exercise button").focus();
+  };
+  function reveal(scored) {
+    let correct = 0;
+    for (const d of record.destinations) {
+      const input = $("reviewForm").elements.namedItem(d.target);
+      input.disabled = true;
+      const right = input.value === d.finding;
+      if (right) correct++;
+      const answer = input.closest(".targetCheck").querySelector(".answer");
+      answer.hidden = false;
+      answer.innerHTML = `<strong>${scored ? (right ? "Correct" : "Recheck") + " · " : ""}${escape(findingNames[d.finding])}</strong>
+        <p>${escape(d.detail)}</p>`;
+    }
+    $("drillActions").hidden = true;
+    const result = $("drillResult");
+    result.hidden = false;
+    result.innerHTML = `<div class="identity"><h3>${scored ? correct + " of 2 match the checks" : "Checks revealed"}</h3>
+        ${tag(record.route)}</div>
+      <p>${escape(record.next_step)}</p>
+      <p>Recorded model choice · <strong>${escape(findingNames[source.finding])}</strong>.
+        The two checks above come from rules applied to the same evidence.</p>
+      <button class="btn" id="nextDrill">Next case ${icon("arrow", 15)}</button>`;
+    $("nextDrill").onclick = () => reviewDrill(ids[(ids.indexOf(id) + 1) % ids.length]);
+    result.focus({preventScroll:true});
+    result.scrollIntoView({block:"nearest"});
+  }
+  $("reviewForm").onsubmit = e => { e.preventDefault(); reveal(true); };
+  $("revealDrill").onclick = () => reveal(false);
+  $("drillTitle").focus({preventScroll:true});
+  area.scrollIntoView({block:"start"});
+}
+
 function evaluation() {
   const e = data.evaluation;
   const {baseline, policy} = e.repairs;
@@ -383,7 +495,8 @@ function evaluation() {
       <td class="${(r.baseline === "repair") !== (r.expected === "repair") ? "miss" : ""}">${r.baseline === "repair" ? "Propose" : "Withhold"}</td>
       <td>${tag(r.actual)}</td><td>${escape(r.why)}</td></tr>`;
   }).join("");
-  $("evaluation").innerHTML = `${data.agentEvaluation ? agentHoldout(data.agentEvaluation) + "<h2>SQL policy regression cases</h2>" : ""}
+  $("evaluation").innerHTML = `${data.agentEvaluation ? coveragePanel(data.destinationAudit) +
+    agentHoldout(data.agentEvaluation) + "<h2>SQL policy regression cases</h2>" : ""}
     <div class="metrics">
       <div class="metric"><span>Repairs proposed</span><b>${baseline.proposed} → ${policy.proposed}</b></div>
       <div class="metric good"><span>Incorrect proposals</span><b>${baseline.incorrect} → ${policy.incorrect}</b></div>
@@ -527,6 +640,8 @@ function wire() {
     if (matchMedia("(max-width:820px)").matches) $("case").scrollIntoView({block: "start"});
   };
   $("evaluation").onclick = e => {
+    const practice = e.target.closest("[data-drill]");
+    if (practice) return reviewDrill(practice.dataset.drill);
     const id = e.target.closest("[data-inspect]")?.dataset.inspect;
     if (!id) return;
     showTab("queue");

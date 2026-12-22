@@ -53,6 +53,20 @@ class ExportTests(unittest.TestCase):
         self.assertTrue(ids.isdisjoint(offline["agent"]["reports"]))
         self.assertNotIn("agent", custom)
 
+    def test_reconstructed_details_are_separate_from_the_saved_model_answer(self):
+        page = dataset(render())
+        saved = json.loads((ROOT / "docs" / "agent-runs.json").read_text(encoding="utf-8"))
+        for key, report in page["agent"]["reports"].items():
+            for field in ("finding", "calls", "elapsed_ms", "diagnosis_attempts", "status"):
+                self.assertEqual(report[field], saved[key][field])
+            if report["status"] == "verified":
+                self.assertEqual([d["target"] for d in report["destinations"]], ["HubSpot", "ChurnZero"])
+        drill = page["destinationAudit"]["reports"]["HG-136"]
+        self.assertEqual(drill["sale"], 35)
+        self.assertEqual(len(drill["events"]["ChurnZero"]), 2)
+        self.assertNotIn("HG-136", page["repairs"])
+        self.assertNotIn("destination_key", page)
+
     def test_empty_queue_keeps_named_benchmark_results(self):
         data = dataset(render(live=True, data={"deals": [], "deliveries": []}))
         self.assertEqual(data["cases"], [])

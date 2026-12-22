@@ -6,32 +6,50 @@ import json
 from pathlib import Path
 from threading import Lock
 
+from evaluation.destinations import audit
 from evaluation.holdout.inputs import load
 from evaluation.holdout.score import RECORDING, score
 
 from .engine import Engine, RECONCILE
+from .evidence import require
 from .evaluation import benchmark
+from .records import read_snapshot, replay_reads
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
+
+
+def recorded_reports():
+    """Keep the original model choices and rebuild the evidence display offline."""
+    reports = load(ROOT / "docs" / "agent-runs.json")
+    records = read_snapshot()
+    for key, report in reports.items():
+        if report["status"] != "verified":
+            continue
+        targets = [c["target"] for c in report["calls"][1:]]
+        ev = replay_reads(records, key, targets)
+        require((key, ev.cutoff, ev.route) == (report["id"], report["as_of"], report["route"]))
+        report.update(ev.describe(report["finding"]))
+    return reports
 
 
 def snapshot(data=None, *, live=False, crm_reads=None, agent=False):
     """Only the offline demo needs precomputed replays."""
     with closing(Engine(data)) as engine:
         before = engine.cases()
+        holdout = score(load(RECORDING))
         payload = {
             "now": engine.now,
             "cases": before,
             "evaluation": benchmark(),
-            "agentEvaluation": score(load(RECORDING)),
+            "agentEvaluation": holdout,
+            "destinationAudit": audit(holdout["results"]),
             "sql": RECONCILE,
         }
         if data is None:
             payload["agent"] = {
                 "enabled": bool(live and agent),
-                "reports": {} if live and agent else json.loads(
-                    (ROOT / "docs" / "agent-runs.json").read_text(encoding="utf-8")),
+                "reports": {} if live and agent else recorded_reports(),
             }
             payload["crm"] = {
                 "fresh": crm_reads is not None,
