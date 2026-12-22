@@ -14,7 +14,7 @@ Download [demo.html](demo.html) with GitHub's **Download raw file** button and o
 2. **Quartz Field** · Select **Manual review** and open this account. Both statuses look right, but ChurnZero is one version ahead of Salesforce. Replaying the sale could discard a newer update. The action is blocked.
 3. **Agent investigation · HG-009** · Open the recorded investigation for Drift Orchard. Expand **MCP calls** to see how the model checked an out-of-order retry and what it learned from the sales record.
 4. **CRM check** · Compare **Issue quote** with **Confirm sale** for Drift Orchard. The recorded Tryton run shows exactly when the opportunity became a win. Open **View handoff** to see why the marketing retry still needs review.
-5. **Evaluation** · Open **Inspect holdout cases** to see the five diagnoses the model had to reconsider. Below the agent results, compare two SQL policies on the original 12 cases.
+5. **Evaluation → Try the case** · Read the two delivery histories for HG-136 and choose a finding for each. Check your review, then compare it with the model's single answer. The selector lets you practice on all 36 cases.
 
 The simulation uses a fixed clock, June 12, 2026 at 10:30 UTC. Salesforce, HubSpot and ChurnZero in the queue represent hypothetical delivery streams. The dashboard makes no external CRM calls. The optional connectors below run independently.
 
@@ -35,9 +35,17 @@ python -m guard --agent
 
 On [36 held-out synthetic sales](evaluation/holdout/README.md), the model chose a valid diagnosis on its first attempt in **31 cases**. All five misses involved manual review. After validation and one retry each, the agent and the rules-only comparator both matched the key in all 36 cases.
 
-The agent used 105 MCP reads against 108 for rules alone. Median local execution took 1,925 ms with the agent and 4 ms with rules. For this fixed set of findings, the rules already solve the classification task. HG-136 shows a harder question for an assistant. Can it help the reviewer notice a second conflict on a different system?
+The agent used 105 MCP reads against 108 for rules alone. Median local execution took 1,925 ms with the agent and 4 ms with rules. For this fixed set of findings, I would keep the rules.
 
 Run `python -m evaluation.holdout` to rescore the recorded batch offline. The [evaluation report](evaluation/holdout/README.md) covers prompt overlap, the five rejected choices and the limits of this comparison.
+
+## What did a perfect case score miss?
+
+At 10:25 in HG-136, HubSpot received v34 after v35. The agent correctly flagged an older retry. Five minutes later ChurnZero reported `pending` for v35 after reporting `active` for the same version. The original scoring rule accepted either answer. An operator checking only HubSpot could leave onboarding unresolved.
+
+I revisited the same cases and scored each destination separately. **11 sales had two different issues.** A single label could cover at most 35 of 46 affected destinations, even with credit for both systems when they had the same issue. The report now shows one rule-based check for each destination and cites the supporting events. All 46 exceptions matched the retrospective key.
+
+Run `python -m evaluation.destinations` to reproduce the [coverage audit](evaluation/destinations.md). The model choices and approval policy are unchanged. The review drill runs in the browser and saves no responses. Whether it improves human decisions remains unmeasured.
 
 ## Verify a stored record
 
@@ -97,6 +105,7 @@ Assume a single closed opportunity per case and a version number carried from th
 python -m unittest discover -s tests -v
 python -m guard.evaluation
 python -m evaluation.holdout
+python -m evaluation.destinations
 python -m guard --export
 ```
 

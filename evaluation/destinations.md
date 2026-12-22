@@ -28,3 +28,37 @@ human adjudication. The key belongs to the scorer only.
 - Keep the recorded model output, retry counts and original score unchanged.
   Additional findings come from deterministic checks over recorded evidence.
   Neither the new key nor a model prediction can authorize a replay.
+
+## Results on the archived run
+
+Run `python -m evaluation.destinations` from the project root. The command
+reconstructs the evidence for each successful trace using SQLite. It needs
+neither a model server nor the MCP SDK. The optional integration test plays
+the saved choices against the actual MCP server over stdio.
+
+| Output | Affected destinations covered |
+| --- | ---: |
+| Recorded model label after validation, best possible attribution | 35 / 46 |
+| Recorded rules-only label, best possible attribution | 35 / 46 |
+| One deterministic check per destination | 46 / 46 |
+
+Of 36 sales, six matched both systems, 14 had one exception and 16 had two.
+In five of those 16, both destinations had the same kind of problem. The other
+11 needed two different findings. For example, HG-119 has an unexpected
+HubSpot stage and a missing ChurnZero delivery. The missing record matters to
+the reviewer even though the stage conflict takes precedence in the SQL route.
+
+The new checks agreed on 72 of 72 destination labels, including 26 matching
+destinations. There were zero false alarms and zero missing reports in this
+run. An abstention or failed run gets no checks and stays in the denominator.
+The earlier agent still proposed one finding per case. The extra coverage
+comes from the reporting logic. The classifier did not get a second test set.
+
+## Try the tradeoff
+
+Open [the offline demo](../demo.html), select **Evaluation → Try the case**,
+and compare the events before revealing the checks. The exercise compares
+your answers to the deterministic policy. It does not collect timing or
+responses. To study human performance, use fresh cases and randomly assign
+reviewers to see one summary or both checks. Measure missed destinations
+and decision time separately. Avoid showing someone the same case twice.

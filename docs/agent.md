@@ -12,6 +12,8 @@ Open [demo.html](../demo.html) in a browser and select **Agent investigation · 
 
 The model proposed `late_retry`. The evidence checks accepted it. The right follow-up is to verify the saved lifecycle stage with the marketing owner. Replaying the sale stays blocked.
 
+The dashboard keeps the recorded model choice and reconstructs the current report using the original tool selections. Under **Destination checks**, each system has a separate finding and evidence references. An overview can establish that a single delivery matches the expected state. If the model stopped without inspecting that stream, the report says so. A verified finding never hides an exception in the other system. See the [retrospective audit](../evaluation/destinations.md).
+
 ## Run a fresh investigation
 
 Use Python 3.13 in an activated virtual environment at the repository root. Install the [MCP SDK](mcp.md) with `python -m pip install -r requirements-mcp.txt`. The investigator uses the bundled Tryton recording. A running CRM and API credentials are unnecessary.
