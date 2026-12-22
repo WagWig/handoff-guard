@@ -8,9 +8,10 @@ import sys
 from time import monotonic
 
 from guard import agent
-from guard.evidence import Evidence, ISSUES, TARGETS
+from guard.evidence import Evidence, TARGETS
 from guard.local_model import LocalModel, ModelError
 
+from .baseline import first_supported, minimal_targets
 from .inputs import IDS, ROOT, digest, inputs, load
 
 
@@ -50,17 +51,18 @@ class Trace:
         return answer
 
 
-async def rules_only(session, key):
-    """Use the deployed validator as an exhaustive, deterministic comparator."""
+async def rules_only(session, key, *, minimal=False):
+    """Keep exhaustive reads for the original experiment, optionally test the smaller plan."""
     started = monotonic()
     detail = await agent.read(session, "explain_handoff", case_id=key)
     ev = Evidence(key, detail)
-    for target in TARGETS:
+    targets = minimal_targets(ev) if minimal else TARGETS
+    for target in targets:
         history = await agent.read(session, "inspect_delivery", case_id=key, target=target)
         ev.observe(target, history)
     if ev.crm_available:
         ev.observe("Tryton", await agent.read(session, "read_crm_evidence", case_id=key))
-    label = next((item for item in ISSUES if ev.supports(item)), None)
+    label = first_supported(ev)
     return {"rules_finding": label, "rules_ms": round((monotonic() - started) * 1000),
             "comparison": ev.comparison(), "actual_route": ev.route}
 

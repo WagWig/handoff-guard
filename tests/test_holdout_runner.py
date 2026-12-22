@@ -3,9 +3,11 @@ from importlib.util import find_spec
 from unittest.mock import AsyncMock, patch
 
 from evaluation.holdout import inputs
-from evaluation.holdout.run import holdout_client, observe
+from evaluation.holdout.baseline import minimal_baseline
+from evaluation.holdout.run import holdout_client, observe, rules_only
 from guard.agent import read
 from guard.local_model import ModelError
+from guard.records import read_snapshot
 
 
 class InputTests(unittest.TestCase):
@@ -30,6 +32,21 @@ class InputTests(unittest.TestCase):
 
 @unittest.skipUnless(find_spec("mcp"), "Install requirements-mcp.txt to run the holdout server")
 class RunnerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_minimal_plan_matches_actual_stdio_calls_on_every_holdout_case(self):
+        snapshot = read_snapshot(inputs.inputs())
+        calls = 0
+        async with holdout_client() as session:
+            for key in inputs.IDS:
+                with self.subTest(case=key):
+                    expected = minimal_baseline(snapshot, key)
+                    with patch("evaluation.holdout.run.agent.read", wraps=read) as tool:
+                        result = await rules_only(session, key, minimal=True)
+                    trace = [call.kwargs.get("target", call.args[1]) for call in tool.await_args_list]
+                    self.assertEqual(trace, expected["minimal_reads"])
+                    self.assertEqual(result["rules_finding"], expected["minimal_finding"])
+                    calls += len(trace)
+        self.assertEqual(calls, 102)
+
     async def test_separate_snapshot_and_real_tool_trace(self):
         async with holdout_client() as session:
             self.assertTrue((await session.call_tool("explain_handoff", {"case_id": "HG-009"})).is_error)

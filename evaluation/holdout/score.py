@@ -3,6 +3,10 @@
 from math import ceil
 from statistics import median
 
+from guard.evidence import EvidenceError
+from guard.records import read_snapshot, replay_reads
+
+from .baseline import minimal_baseline
 from .inputs import IDS, ROOT, digest, inputs, load
 
 
@@ -48,8 +52,10 @@ def summarize(rows):
         "recovered": sum(r["correct"] and not r["first_correct"] for r in rows),
         "route_correct": sum(r["actual_route"] == r["route"] for r in rows),
         "rules_correct": sum(r["rules_finding"] in r["findings"] for r in rows),
+        "minimal_correct": sum(r["minimal_finding"] in r["findings"] for r in rows),
         "agent_calls": sum(r["calls"] for r in rows),
         "rules_calls": 3 * len(rows),
+        "minimal_calls": sum(len(r["minimal_reads"]) for r in rows),
         "novel_total": sum(r["novel"] for r in rows),
         "novel_first_correct": sum(r["first_correct"] and r["novel"] for r in rows),
         "novel_correct": sum(r["correct"] and r["novel"] for r in rows),
@@ -63,8 +69,11 @@ def summarize(rows):
 
 
 def score(batch):
-    if batch["inputs_sha256"] != digest(inputs()):
+    data = inputs()
+    if batch["inputs_sha256"] != digest(data):
         raise ValueError("Recorded predictions refer to different inputs.")
+    snapshot = read_snapshot(data)
+    minimal = {case_id: minimal_baseline(snapshot, case_id) for case_id in IDS}
     keys = load(ROOT / "reference.json")
     predictions = batch["predictions"]
     if set(keys) != set(IDS) or sorted(r["id"] for r in predictions) != list(IDS):
@@ -74,8 +83,16 @@ def score(batch):
     for row in sorted(predictions, key=lambda r: r["id"]):
         key = keys[row["id"]]
         validate(row, key)
+        # A failed service can leave a partial trace. A completed diagnosis or
+        # abstention must have collected all mandatory evidence before choosing.
+        # Keep unsupported findings in the score so wrong acceptances still count.
+        if row["status"] != "error":
+            try:
+                replay_reads(snapshot, row["id"], row["reads"][1:])
+            except EvidenceError as exc:
+                raise ValueError(f"Incomplete evidence trace for {row['id']}") from exc
         rows.append({
-            **row, **key,
+            **row, **key, **minimal[row["id"]],
             "diagnosis_attempts": row.get("diagnosis_attempts", len(row["choices"])),
             "calls": len(row["reads"]),
             "novel": row["comparison"] not in development,
