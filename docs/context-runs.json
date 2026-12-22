@@ -1,0 +1,30 @@
+{
+  "model": "handoff-qwen",
+  "as_of": "2026-06-12T10:30:00Z",
+  "inputs_sha256": "746972b127da9994e71af2316f0ed18e9106a28f30321a2e565c37bad7324222",
+  "predictions": {
+    "HG-002": {
+      "N1": "hold"
+    },
+    "HG-003": {
+      "N2": "start"
+    },
+    "HG-006": {
+      "N1": "hold",
+      "N2": "start"
+    },
+    "HG-007": {
+      "N1": "hold"
+    },
+    "HG-008": {},
+    "HG-009": {
+      "N1": "hold"
+    },
+    "HG-010": {
+      "N1": "start"
+    },
+    "HG-011": {
+      "N1": "start"
+    }
+  }
+}
