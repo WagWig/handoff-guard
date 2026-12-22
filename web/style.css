@@ -236,6 +236,17 @@ pre{background:#132e34;color:#dbf5ec;padding:16px 18px;border-radius:10px;overfl
 .crmPanel .action{justify-content:space-between}
 .crmPanel .action p{max-width:90ch}
 .crmPanel .link,.top .btn{white-space:nowrap}
+.noteLink,.noteTotals{font-size:13px;padding:12px 0;border-top:1px solid var(--line);color:var(--muted)}
+.noteLink{margin:-5px 0 12px;border-bottom:1px solid var(--line)}
+.noteLink .link,#backToSale{flex:none}
+.noteTotals h3{color:var(--ink);margin-bottom:4px}
+#noteReading .row{flex-wrap:wrap;gap:7px}
+.message{background:var(--subtle);border-left:3px solid var(--teal);border-radius:0 9px 9px 0;padding:14px 18px;margin:12px 0}
+.message.superseded,.message.quarantined{border-color:#bdcacc}
+.message time,.message small{font-size:12px;color:var(--muted)}
+.message blockquote{font-size:16px;line-height:1.55;margin:9px 0 12px}
+.reference{margin:18px 0}.reference summary{cursor:pointer;font-weight:650;color:var(--teal)}
+.reference p{margin-top:7px}
 @media(max-width:1020px){
  .holdoutGrid{gap:16px}.holdoutOutcomes{padding-left:16px}
  .crmSplit{gap:14px;grid-template-columns:44% 1fr}.crmResult{padding:18px}
@@ -250,7 +261,8 @@ pre{background:#132e34;color:#dbf5ec;padding:16px 18px;border-radius:10px;overfl
  .holdoutOutcomes{padding:0;border:0}
  .holdoutCases dl{grid-template-columns:1fr 1fr}
  .crmPanel{padding:18px}.crmSplit{grid-template-columns:1fr}.crmStep{padding:6px 10px}
- .head nav{gap:16px;justify-content:space-between;max-width:365px}
+ .head nav{gap:8px;justify-content:space-between;max-width:440px}
+ .noteAccounts{max-height:180px;overflow:auto}
  .head{flex-wrap:wrap;gap:12px;padding-top:14px}.demo{margin-left:auto}.help{font-size:0;gap:0}
  .brand{font-size:18px}nav{order:4;width:100%;height:40px}
  .workspace{grid-template-columns:1fr}.wrap{width:93%}#accounts{max-height:190px}
@@ -272,7 +284,8 @@ pre{background:#132e34;color:#dbf5ec;padding:16px 18px;border-radius:10px;overfl
  .runMeta>span:last-child{width:100%}.finding{padding:13px 14px}
  #dialogBody .facts li{grid-template-columns:36px 1fr;gap:4px 8px}
  .facts li>span:last-child{grid-column:2}
- .head nav{gap:6px;font-size:12px}.crmPanel{padding:13px}.crmStep{font-size:13px;gap:6px}
+ .head nav{gap:4px;font-size:12px}.crmPanel{padding:13px}.crmStep{font-size:13px;gap:6px}
+ .head nav button{padding-inline:1px}.noteLink{flex-wrap:wrap;gap:5px}
  .crmStep .initials{width:26px;height:26px}.crmResult{padding:15px}.crmPanel .btn{font-size:12px;padding:8px}.crmPanel .top .btn svg{display:none}
  .crmPair strong{font-size:18px}.crmPair{gap:5px;grid-template-columns:43% 1fr}.crmResult .cap{font-size:10px}
  .stats{grid-template-columns:1fr 1fr}.stat{display:flex;padding:11px 13px}.statTop{font-size:13px}

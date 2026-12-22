@@ -139,12 +139,19 @@ function showCase(c) {
       ${c.repairable ? `<button class="btn primary" id="preview">Preview repair ${icon("arrow")}</button>` : ""}
       ${data.crm && c.id === data.crm.reads[0].case_id ? '<button class="btn" id="viewCRM">See CRM check</button>' : ""}
     </div>
+    ${data.context?.results.some(r => r.id === c.id) ?
+      '<div class="noteLink row"><span>Check onboarding timing separately. A repair only updates records.</span><button class="link" id="viewNotes">Read buyer notes</button></div>' : ""}
     <div class="row"><h3>Event history</h3><span class="cap">UTC</span></div>
     <ol class="timeline">${history}</ol>`;
   $("brief").onclick = () => brief(c, systems);
   if ($("investigate")) $("investigate").onclick = () => investigate(c);
   if (c.repairable) $("preview").onclick = () => preview(c);
   if ($("viewCRM")) $("viewCRM").onclick = () => showTab("crm");
+  if ($("viewNotes")) $("viewNotes").onclick = () => {
+    buyerNotes(c.id);
+    showTab("notes");
+    $("noteReading").focus();
+  };
 }
 
 function modal(title, html, action = null, wide = false) {
@@ -579,9 +586,58 @@ function crmCheck() {
   inspect(reads.length - 1);
 }
 
+function buyerNotes(id) {
+  const {metrics: m, results, as_of} = data.context;
+  const chosen = results.find(r => r.id === id) || results[0];
+  const text = {start: "Start", hold: "Postpone", abstain: "Ask owner", unknown: "Unclear"};
+  const tone = {start: "clear", hold: "review", abstain: "wait"};
+  const reading = value => `<span class="tag ${tone[value]}">${text[value]}</span>`;
+  const notes = chosen.notes.map(n => `<div class="message ${n.state}">
+      <div class="row"><strong>${escape(n.id)} · ${escape(n.source)}</strong>
+        <time datetime="${escape(n.at)}">${escape(n.at.slice(0,10))} · ${clock(n.at)} UTC</time></div>
+      <blockquote>${escape(n.text)}</blockquote>
+      <small>${n.choice ? `Model · ${text[n.choice]} &nbsp; / &nbsp; Keywords · ${text[n.keyword]}` :
+        n.state === "superseded" ? "Replaced by a later message. Excluded from inference." :
+        "Quarantined before inference. Potential model instructions."}</small></div>`).join("");
+  $("notesTab").hidden = false;
+  $("notes").innerHTML = `<div class="workspace">
+    <aside class="panel"><div class="sideHead"><h2>Onboarding requests</h2>
+      <p class="meta">${m.total} synthetic accounts · ${clock(as_of)} UTC</p></div>
+      <div class="noteAccounts">${results.map(r => `<button class="account" data-note="${escape(r.id)}"
+        aria-current="${r.id === chosen.id}"><span>${escape(r.name)}<small>${escape(r.id)}${r.correct ? "" : " · Model error"}</small></span>
+        ${reading(r.finding)}</button>`).join("")}</div></aside>
+    <article class="panel" id="noteReading" tabindex="-1">
+      <div class="row"><div class="identity"><h2>${escape(chosen.name)}</h2>${reading(chosen.finding)}</div>
+        <button id="backToSale" class="link">View handoff</button></div>
+      <div class="meta">${escape(chosen.id)} · Recorded Qwen2.5 1.5B run · Read-only MCP</div>
+      <div class="action ${tone[chosen.finding]}"><div><h3>Suggested timing ${chosen.citations.length ? "· " + chosen.citations.map(escape).join(", ") : ""}</h3>
+        <p>${escape(chosen.reason)}</p></div></div>
+      ${notes}
+      <details class="reference" ${chosen.correct ? "" : "open"}>
+        <summary>${chosen.correct ? "Check against the reference" : "Model error · See why"}</summary>
+        <p><strong>Expected · ${text[chosen.expected]}</strong> &nbsp; / &nbsp; Keyword rule · ${text[chosen.baseline]}</p>
+        <p>${escape(chosen.why)}</p>
+      </details>
+      <div class="noteTotals"><h3>Timing and citations · ${m.total} development examples</h3>
+        <p>Model ${m.correct}/${m.total} · Keywords ${m.baseline_correct}/${m.total}. Both can defer to the owner. No recommendation changes a record or sends a message.</p></div>
+    </article></div>`;
+  for (const button of $("notes").querySelectorAll("[data-note]")) {
+    button.onclick = () => {
+      buyerNotes(button.dataset.note);
+      $("noteReading").focus();
+    };
+  }
+  $("backToSale").onclick = () => {
+    showTab("queue");
+    unfilter(chosen.id);
+    $("case").focus();
+  };
+}
+
 function showTab(name) {
   const tabs = {
     queue: ["Customer handoffs", "Check that each closed sale reached marketing and customer success.", "queueTab"],
+    notes: ["Buyer notes", "Did the buyer ask to move the kickoff? Review the evidence before contacting them.", "notesTab"],
     evaluation: [data.agentEvaluation ? "Evaluation" : "Policy evaluation",
       "Approvals and custom queues do not change these frozen results.", "evalTab"],
     crm: ["CRM verification", data.crm?.fresh
@@ -629,6 +685,7 @@ function wire() {
   $("queueTab").onclick = () => showTab("queue");
   $("evalTab").onclick = () => showTab("evaluation");
   $("crmTab").onclick = () => showTab("crm");
+  $("notesTab").onclick = () => showTab("notes");
   $("search").oninput = showAccounts;
   $("showAll").onclick = () => unfilter(cases[0]?.id);
   $("summary").onclick = e => {
@@ -676,6 +733,7 @@ async function start() {
   showAccounts();
   evaluation();
   if (data.crm) crmCheck();
+  if (data.context) buyerNotes();
   showTab(data.crm?.fresh ? "crm" : "queue");
 }
 start();

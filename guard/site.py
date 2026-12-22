@@ -10,6 +10,7 @@ from evaluation.destinations import audit
 from evaluation.holdout.inputs import load
 from evaluation.holdout.score import RECORDING, score
 
+from .context import review as note_review
 from .engine import Engine, RECONCILE
 from .evidence import require
 from .evaluation import benchmark
@@ -53,6 +54,7 @@ def snapshot(data=None, *, live=False, crm_reads=None, agent=False):
             "sql": RECONCILE,
         }
         if data is None:
+            payload["context"] = note_review()
             if live and agent and crm_reads is not None:
                 raise ValueError("The local MCP server reads only the recorded Tryton scenario.")
             history = tryton_history(crm_reads if crm_reads is not None else load(ROOT / "docs" / "tryton-run.json"))

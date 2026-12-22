@@ -15,6 +15,7 @@
     <nav aria-label="Workspace">
       <button id="queueTab" aria-pressed="true">Review queue</button>
       <button id="crmTab" aria-pressed="false" hidden>CRM check</button>
+      <button id="notesTab" aria-pressed="false" hidden>Buyer notes</button>
       <button id="evalTab" aria-pressed="false">Evaluation</button>
     </nav>
     <span class="demo" id="mode"></span>
@@ -40,6 +41,7 @@
   </section>
   <section id="evaluation" hidden aria-labelledby="heading"></section>
   <section id="crm" hidden aria-label="CRM verification"></section>
+  <section id="notes" hidden aria-label="Buyer notes"></section>
   <footer><span>Independent sandbox · Synthetic records only · No external CRM writes</span><button id="sql" class="link">View reconciliation SQL</button></footer>
 </main>
 <dialog id="modal" aria-labelledby="modalTitle">

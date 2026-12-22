@@ -53,6 +53,15 @@ class ExportTests(unittest.TestCase):
         self.assertTrue(ids.isdisjoint(offline["agent"]["reports"]))
         self.assertNotIn("agent", custom)
 
+    def test_buyer_notes_belong_only_to_the_original_snapshot(self):
+        page = dataset(render())
+        notes = {r["id"]: r for r in page["context"]["results"]}
+        self.assertEqual(notes["HG-002"]["finding"], "hold")
+        self.assertIn("HG-002", page["repairs"])
+        self.assertFalse(notes["HG-007"]["correct"])
+        self.assertEqual([n["id"] for n in notes["HG-007"]["notes"]], ["N1"])
+        self.assertNotIn("context", snapshot(data={"deals": [], "deliveries": []}))
+
     def test_reconstructed_details_are_separate_from_the_saved_model_answer(self):
         page = dataset(render())
         saved = json.loads((ROOT / "docs" / "agent-runs.json").read_text(encoding="utf-8"))
