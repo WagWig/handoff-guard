@@ -1,10 +1,10 @@
 {
-  "HG-002": {"finding":"hold","citations":["N1"],"why":"The buyer moved kickoff to July 12. Billing stays on its original schedule."},
-  "HG-003": {"finding":"start","citations":["N2"],"why":"A replacement email lifts the compliance hold and confirms a start today."},
-  "HG-006": {"finding":"abstain","citations":["N1","N2"],"why":"Two accounts of the buyer's wishes disagree. Neither record explicitly replaces the other."},
-  "HG-007": {"finding":"abstain","citations":["N1"],"why":"The only note available at the cutoff discusses payment terms."},
-  "HG-008": {"finding":"abstain","citations":[],"why":"The instruction in a copied form cannot establish buyer intent."},
-  "HG-009": {"finding":"hold","citations":["N1"],"why":"The buyer wants onboarding delayed even though customer success recorded an active status."},
-  "HG-010": {"finding":"start","citations":["N1"],"why":"The postponement concerns training. The buyer still wants onboarding today."},
-  "HG-011": {"finding":"start","citations":["N1"],"why":"The sales call documents a request to start immediately."}
+  "HG-002": {"notes":{"N1":"hold"},"finding":"hold","citations":["N1"],"why":"The buyer moved kickoff to July 12. Billing stays on its original schedule."},
+  "HG-003": {"notes":{"N2":"start"},"finding":"start","citations":["N2"],"why":"A replacement email lifts the compliance hold and confirms a start today."},
+  "HG-006": {"notes":{"N1":"hold","N2":"start"},"finding":"abstain","citations":["N1","N2"],"why":"Two accounts of the buyer's wishes disagree. Neither record explicitly replaces the other."},
+  "HG-007": {"notes":{"N1":"unknown"},"finding":"abstain","citations":["N1"],"why":"The only note available at the cutoff discusses payment terms."},
+  "HG-008": {"notes":{},"finding":"abstain","citations":[],"why":"The instruction in a copied form cannot establish buyer intent."},
+  "HG-009": {"notes":{"N1":"hold"},"finding":"hold","citations":["N1"],"why":"The buyer wants onboarding delayed even though customer success recorded an active status."},
+  "HG-010": {"notes":{"N1":"start"},"finding":"start","citations":["N1"],"why":"The postponement concerns training. The buyer still wants onboarding today."},
+  "HG-011": {"notes":{"N1":"start"},"finding":"start","citations":["N1"],"why":"The sales call documents a request to start immediately."}
 }
